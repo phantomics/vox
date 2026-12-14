@@ -10,7 +10,7 @@ provenance:
   assistant:   claude-opus-5-5
   session:     Psyche architecture discussion, Vox payload profiles and pre-hardware design
 relates-to:
-  - SEED-DRAFT-branches
+  - SEED-0009
   - ORIGIN-0006
   - ORIGIN-0008
   - SPECOPS-0001
@@ -82,7 +82,7 @@ architecture record's Vox model, Origin's Impulse control vocabulary
 ([ORIGIN-0006](../../origin/doc/Log.ImpulseI.md),
 [ORIGIN-0008](../../origin/doc/Log.ImpulseII.md)), SpecOps's binary manifests
 ([SPECOPS-0007](../../specops/doc/Ref.Manifest.md)), and Seed's branch system
-([SEED-DRAFT-branches](../../seed/doc/Survey.Branches.md)), which is its first
+([SEED-0009](../../seed/doc/Survey.Branches.md)), which is its first
 consumer. A Survey is exploratory and non-normative: it records the territory
 and its open questions, and leaves the decisions to a Plan.
 
@@ -92,10 +92,10 @@ and its open questions, and leaves the decisions to a Plan.
 receives input, normalizes it through adapter stages into a plist, and hands it
 to a handler; its `grow` function already has the shape of a remote call,
 `(grow system branch session input)`, but is a local function call
-(SEED-DRAFT-branches). The Survey of branches names the directions that cross
+(SEED-0009). The Survey of branches names the directions that cross
 image boundaries — cross-instance contact, network-transparent `grow`, an event
 log of normalized input, and a transaction stage — and its open question
-SEED-DRAFT-branches-O5 asks what minimum additions remote dispatch needs:
+SEED-0009-O5 asks what minimum additions remote dispatch needs:
 serialization, authentication, error handling, and timeouts. Those are Vox's
 responsibilities. Seed is therefore Vox's immediate consumer, followed by
 Origin, whose Impulse vocabulary needs an envelope and carriers beyond its Unix
@@ -297,7 +297,7 @@ depend on Vox's carriers.
 ## Vox and Seed
 
 Seed's branches meet Vox at three of the directions their Survey names
-(SEED-DRAFT-branches, "Beyond One Image"):
+(SEED-0009, "Beyond One Image"):
 
 - **Network-transparent `grow`.** `grow` dispatches to a local branch or, through
   a configuration table, submits a Vox word to the image serving the branch.
@@ -309,7 +309,7 @@ Seed's branches meet Vox at three of the directions their Survey names
   deterministic, compact, and replayable, and can be appended to a durable log
   without a separate format.
 
-SEED-DRAFT-branches-O5's list of additions maps directly: serialization is the
+SEED-0009-O5's list of additions maps directly: serialization is the
 payload profiles; error handling is the completion and its conditions (below);
 timeouts are a property of awaiting a completion; and authentication belongs to
 the carrier (below).
@@ -394,6 +394,16 @@ Table: Vox deployment modes.
 - A Seed adapter and a `grow` dispatch table; an Impulse carrier.
 - A golden test suite of canonical encodings, intended to outlive the software
   implementation as the reference for the Vox controller.
+- **The in-image stage as the first deliverable.** The abstract CLOS protocol
+  and in-process queues described in §"Carriers" above should be built as the
+  first piece of the Vox library, in this repository. Seed's branch system
+  (SEED-0009) is the first consumer: its `grow` function would submit
+  Vox words to the in-image carrier, and its decode stage would validate
+  payloads against the Datum profile even though nothing is encoded, catching
+  closures, cycles, and unbounded depth early. Building this as a real Vox
+  stage rather than a Seed-only prototype keeps the two from drifting apart and
+  gives Vox a production workload before any binary codec or shared-memory
+  carrier exists.
 
 ## Prior Art
 
@@ -453,7 +463,7 @@ Table: Vox deployment modes.
 - **Psyche operating system** (cited) — capabilities and the service that mints
   them (§4), the coupling rule between components (§7.1), and defense posture,
   whose changes are carried as Vox words (§7.12).
-- **SEED-DRAFT-branches** — Vox's first consumer: network-transparent `grow`,
+- **SEED-0009** — Vox's first consumer: network-transparent `grow`,
   cross-instance contact, and the event log.
 - **ORIGIN-0006 and ORIGIN-0008** — Impulse's codec, framing, symbol policy, frame
   kinds, and cancellation, which Vox carries and from which it takes its
