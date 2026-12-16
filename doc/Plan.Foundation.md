@@ -13,6 +13,7 @@ relates-to:
   - VOX-DRAFT-vox
   - SEED-0009
   - SEED-0026
+  - SPECOPS-0010
   - SPECOPS-0012
   - SPECOPS-0013
   - SPECOPS-0016
@@ -43,6 +44,18 @@ open-questions:
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
     locator:  ~/src/chat/PsycheArchitecture.md, §3.2, §3.8, §5, §11; O24, O25
+    external: true
+  - title:    Erlang/OTP efficiency guide
+    locator:  erlang.org documentation, Efficiency Guide — processes (message passing copies terms between heaps) and binaries (reference-counted binaries over 64 bytes, shared between processes)
+    external: true
+  - title:    lparallel
+    locator:  lparallel documentation — lparallel.queue and the kernel's worker threads
+    external: true
+  - title:    ChanL
+    locator:  ChanL documentation — channels, bounded and unbounded, between threads
+    external: true
+  - title:    SBCL sb-concurrency
+    locator:  SBCL manual, sb-concurrency — queues, mailboxes, and gates
     external: true
 ---
 
@@ -156,17 +169,32 @@ against the Datum profile accepts integers, ratios, single and double floats,
 characters, strings, keywords, `T`, `NIL`, symbols of registered packages,
 symbol descriptors (VOX-DRAFT-foundation-D5), proper lists, and general
 vectors, and refuses everything else: functions, streams, structures and
-instances, hash tables, improper and circular lists, specialized arrays other
-than strings, and any object reached twice, detected by identity. A value
-that passes is a tree. A refusal signals a `datum-error`, whose subclasses
-name its cause — a value outside the profile, structure shared or circular, or
-a limit exceeded, with the limit's kind — and the path to the offending
-element. Complex numbers and arrays that are not simple are settled by
-VOX-DRAFT-foundation-O1.
+instances, hash tables, improper lists, and specialized arrays other than
+strings. Identity is checked only for conses, strings, and vectors; symbols,
+characters, and numbers may occur any number of times. A cons reached twice
+is refused, as structure shared like a graph's, and a cycle is refused
+whatever it passes through. A string or vector reached twice, as a compiler
+may make of two equal literal strings, is copied apart: each occurrence is
+copied on its own, and counts against the limits each time
+(VOX-DRAFT-foundation-D4). A value that passes is copied as a tree. A refusal
+signals a `datum-error`, whose subclasses name its cause — a value outside the
+profile, structure shared or circular, or a limit exceeded, with the limit's
+kind — and the path to the offending element. Complex numbers and arrays that
+are not simple are settled by VOX-DRAFT-foundation-O1.
 **Alternatives:** A predicate without conditions (not taken: a refusal should
-say what and where); accepting shared structure and copying it as a tree (not
+say what and where); accepting shared conses and copying them as a tree (not
 taken: the receiver would see a different shape from the sender's, which the
-Survey excludes until a later profile, VOX-DRAFT-vox-O6).
+Survey excludes until a later profile, VOX-DRAFT-vox-O6); refusing repeated
+strings and vectors as repeated conses are (not taken: two equal literals may
+be one object without the programmer's meaning it); passing a repeated string
+or vector by reference to its first occurrence (deferred to
+VOX-DRAFT-vox-O6: equal payloads would encode differently by the identity of
+their parts, breaking canonical form; nested references could stand for a far
+larger tree than they occupy; and every carrier would have to keep the
+sharing. The space a repeated array would save belongs to exchange buffers,
+which name one region from several words at no cost, and to content-addressed
+array blocks, for the Arrays profile's Plan, after the content hash the
+architecture record proposes for frozen arrays, cited, §3.2).
 
 ### VOX-DRAFT-foundation-D4 — Payloads are copied at submission, in the same pass that checks them
 
@@ -195,18 +223,23 @@ interned (VOX-DRAFT-vox-O3). Seed's forms need some symbols of other packages,
 such as the Classic class a lens describes (SEED-O112). A carrier within one
 image must give the result a carrier between images would.
 **Decision:** Keywords, `T`, and `NIL` always resolve. Each endpoint keeps a
-registry of the packages whose symbols it resolves. A symbol of a registered
-package crosses as itself; a symbol of any other package crosses as a
-`symbol-descriptor` holding its package's name and its own, which is itself
-Datum and is never interned or resolved automatically. The receiving
-endpoint's registry decides, so the in-image carrier applies it while it
-copies. An uninterned symbol is refused. On the wire, a symbol other than a
-keyword is written as its package's name and its own, and the receiver
-resolves it or makes a descriptor; packages are named by their names, never
-their nicknames. This answers VOX-DRAFT-vox-O3 provisionally.
+registry of the packages whose symbols it resolves. An external symbol of a
+registered package crosses as itself; an internal symbol of a registered
+package, or a symbol of any other package, crosses as a `symbol-descriptor`
+holding its package's name and its own, which is itself Datum and is never
+interned or resolved automatically. The receiving endpoint's registry decides,
+so the in-image carrier applies it while it copies. An uninterned symbol is
+refused. On the wire, a symbol other than a keyword is written as its
+package's name and its own, and the receiver resolves it, with `find-symbol`,
+only if the package is registered and the symbol is external in it, or makes a
+descriptor; packages are named by their names, never their nicknames. This
+answers VOX-DRAFT-vox-O3 provisionally.
 **Alternatives:** Keywords only, as Impulse sends (not taken: names of classes
 would lose their packages, SEED-O112); one registry for the image (not taken:
-endpoints in one image may serve different peers).
+endpoints in one image may serve different peers); every symbol of a
+registered package resolved, internal ones included (not taken: registering a
+package would expose symbols its authors never exported, the registry "drawn
+too wide" that SEED-O112 warns of).
 
 ### VOX-DRAFT-foundation-D6 — Words, endpoints, carriers, and completions are CLOS protocol classes; operations resolve through the endpoint's table
 
@@ -224,27 +257,44 @@ a submitting endpoint to a serving one through a queue pair. A completion
 records the word it completes, a status, a result payload, and error detail.
 The protocol's generic functions are what every carrier implements; the
 in-image carrier is the first implementation.
-**Alternatives:** Words as plists (not taken: the protocol needs classes for
-carriers to specialize on, though a word prints as a plist for people);
+**Alternatives:** Words as plists, as Seed's queued effects are today (not
+taken: a word's fixed fields, and the checks made of them, need a defined
+shape, which a plist does not give; a word still prints as a plist for
+people, and Seed's effects convert to words where they are submitted);
 operations resolved by `find-symbol` and `symbol-function` (not taken: a name
 from outside would select arbitrary code).
 
 ### VOX-DRAFT-foundation-D7 — The submitting interface is `vox-submit`, `vox-await`, `vox-resolved-p`, and `vox-cancel`
 
 **Status:** Proposed
-**Context:** The architecture record names these forms for completions as
-futures (cited, §5, O24), and a software completion object is the design the
+**Context:** Submitting work and receiving its outcome are separate events on
+every carrier: a word crosses a queue, an endpoint serves it in its own time,
+and its peer may be slow, busy, or gone. Seed's first uses need a result to
+continue — `grow` returns a branch's output — but its effects executor submits
+a chain and need only learn whether it succeeded, and a caller that holds
+several words in flight must be able to test one without blocking, give up
+on one it no longer needs, and bound how long it waits, both for a place in a
+full queue and for an answer. The architecture record designs completions as
+futures, naming `vox-submit`, `vox-await`, `vox-resolved-p`, and `vox-cancel`
+(cited, §5, O24), and a software completion object is the design the
 candidate `FUTURE` type would implement.
-**Decision:** `vox-submit` takes a word, or a chain of words, and returns its
-completions at once. `vox-await` waits for a completion, with an optional
-timeout, and returns its result or signals its failure. `vox-resolved-p` tests
-a completion without waiting. `vox-cancel` withdraws a word that has not
-started, which then completes with the status `:cancelled`; a word already
-running finishes, and `vox-cancel` returns false. A timeout signals
-`vox-timeout`, with the restarts `wait-again` and `abort`, and leaves the word
-pending.
-**Alternatives:** Callbacks in place of awaiting (not taken: the completion
-object is the record's design, and callbacks can be built on it).
+**Decision:** `vox-submit` takes a word, or a chain of words, and an optional
+timeout, and returns its completions as soon as the words are queued; if no
+place opens in the submission queue within the timeout, it signals
+`vox-timeout` and queues nothing. `vox-await` waits for a completion, with an
+optional timeout, and returns its result or signals its failure.
+`vox-resolved-p` tests a completion without waiting. `vox-cancel` withdraws a
+word that has not started, which then completes with the status `:cancelled`;
+a word already running finishes, and `vox-cancel` returns false. A timeout in
+`vox-await` signals `vox-timeout`, with the restarts `wait-again` and `abort`,
+and leaves the word pending.
+**Alternatives:** Callbacks in place of awaiting (not taken: a callback runs on
+a thread the caller does not control, and failures would reach it outside the
+caller's handlers; callbacks can be built on completions where wanted); a
+single blocking `vox-call` that submits and awaits at once (not taken as the
+only form: it would serialize every caller's words, and chains, polling, and
+cancellation need the completion; it is a convenience over `vox-submit` and
+`vox-await`, which may be added).
 
 ### VOX-DRAFT-foundation-D8 — Failures cross as data; the caller's side signals them, with its own restarts
 
@@ -263,9 +313,14 @@ the class name and the condition's printed message. `vox-await` on a failed
 completion signals `vox-remote-error`, carrying the detail, with the restarts
 `retry-submission`, `use-value`, and `abort` — the record's restarts (cited,
 §5), with the standard `use-value` in place of `use-partial-result`, since a
-failed word in this Plan returns no partial result. This answers
-VOX-DRAFT-vox-O16 for the first carrier; restarts held open by the failing
-endpoint may be added later.
+failed word in this Plan returns no partial result. Retrying is the caller's
+choice, and whether it is safe depends on the operation's effect class: a word
+that only reads may be retried freely, but one whose effect accumulates may
+have taken effect before it failed, and retrying it may repeat the effect.
+Until words or operations declare their effect class (VOX-DRAFT-vox-O17),
+`retry-submission` resubmits the word as it was, and the caller answers for
+the consequence. This answers VOX-DRAFT-vox-O16 for the first carrier;
+restarts held open by the failing endpoint may be added later.
 **Alternatives:** Restarts held open by the failing endpoint, as Swank's
 debugger holds them (not taken now: it holds resources for the wait and needs
 a peer that understands restarts); both from the start (not taken: one is
@@ -283,7 +338,8 @@ threads, one by default, which take words in order, run their handlers, and
 write their completions; completions are delivered in the order words finish.
 Tests may instead run a carrier in an immediate mode, in which a handler runs
 on the submitting thread before `vox-submit` returns. A full submission queue
-makes `vox-submit` wait, within the caller's timeout (VOX-DRAFT-foundation-O4).
+makes `vox-submit` wait, within the timeout it is given
+(VOX-DRAFT-foundation-D7, VOX-DRAFT-foundation-O4).
 **Alternatives:** A thread for every word (not taken: unbounded); immediate
 mode only (not taken: it would hide the ordering and concurrency every later
 carrier has).
@@ -353,7 +409,10 @@ only (SPECOPS-0016).
 float is never widened. Negative zero and the infinities are kept. A NaN is
 written as one quiet NaN of its width, whatever its payload, and a decoder
 refuses any other NaN. A float of another format is refused unless the
-implementation represents it as a single or double float. This answers
+implementation represents it as a single or double float. On an
+implementation that cannot represent NaNs or infinities, a decoder that reads
+one refuses it with the decoder's own condition, naming the value's bits,
+rather than failing in the conversion from bits to a float. This answers
 VOX-DRAFT-vox-O2 provisionally.
 **Alternatives:** NaN payloads kept (not taken: implementations disagree, and
 two NaNs of different bits would make one value two encodings); negative zero
@@ -438,19 +497,26 @@ Table: The intended files of the system and what each holds.
 The sketch below shows the intended interface, not code that exists:
 
 ```lisp
-(define-operation (prices :quote) (payload)
+(defvar *prices* (make-endpoint :name :prices))
+(defvar *desk*   (make-endpoint :name :desk))
+
+(define-operation (*prices* :quote) (payload)
   (destructuring-bind (&key symbol) payload
     (list :symbol symbol :bid 101/4)))
 
-(let* ((carrier (make-in-image-carrier :server prices))
-       (done (vox-submit carrier (make-word :quote '(:symbol "ACME")))))
+(let* ((carrier (make-in-image-carrier :client *desk* :server *prices*))
+       (done (vox-submit carrier (make-word :quote '(:symbol "ACME"))
+                         :timeout 1)))
   (vox-await done :timeout 1))          ; => (:SYMBOL "ACME" :BID 101/4)
 ```
 
-Description: An endpoint `prices` defines the operation `:quote` in its
-table. A carrier connects to it within the image; a word naming `:quote` with
-a plist payload is submitted, its payload checked and copied, and the
-completion awaited with a timeout of one second, returning the copied result.
+Description: Two endpoints are made: `*prices*`, which serves, and `*desk*`,
+which submits. `*prices*` defines the operation `:quote` in its table. An
+in-image carrier connects `*desk*` to `*prices*`; a word naming `:quote` with a
+plist payload is submitted, waiting at most a second for a place in the
+queue, its payload checked and copied under the registry of `*prices*`. The
+completion is awaited with a timeout of one second, and its result is copied
+back under the registry of `*desk*`.
 
 ### Testing every carrier alike
 
@@ -525,6 +591,10 @@ The default detail gives a condition's class name and printed message
 (VOX-DRAFT-foundation-D8). A message may reveal what the receiver should not
 see (SEED-0026, "Security Considerations"). Should the default be the class
 name alone, with messages disclosed only by an endpoint that chooses to?
+Printing a message also runs the condition's report function, which may
+itself signal an error, or loop, while the failure detail is being built. If
+messages are disclosed, should the endpoint print them under a handler that
+falls back to the class name, and within a bound on the message's length?
 
 ### VOX-DRAFT-foundation-O4 — What does a full submission queue do?
 
@@ -547,10 +617,13 @@ Table: Prior systems and what this plan draws from each.
 |---|---|
 | IBM's channel subsystem | Words as descriptors carried out by another engine; command chaining; status apart from detail |
 | Impulse (ORIGIN-0006) | Failures as data, every request answered; a hardened reader for the printed form; keyword-only symbols as the stricter alternative |
-| Erlang/OTP | Messages copied between processes even within one node, so that no process shares another's data |
+| Erlang/OTP | Messages copied between process heaps even within one node, so that no process shares another's data — except binaries over 64 bytes, which are reference-counted and shared between processes, a precedent for passing bulk data by reference as exchange buffers do |
 | CICS syncpoint and re-frame's effects | Effects queued as data during a transaction and carried out at its commit, as Seed's executor does (SEED-0009) |
 | NVMe and io_uring | Submission and completion queues as the carrier's shape |
 | Cap'n Proto | A default limit of 64 on nesting, and a bound on the total data read |
+| lparallel | Its queues, and a kernel of worker threads fed from a queue, as the in-image carrier's workers are |
+| ChanL | Channels between threads, bounded or not, whose senders wait when a bounded channel is full, as a full submission queue makes `vox-submit` wait |
+| SBCL's `sb-concurrency` | Lock-free queues and mailboxes on one implementation, a measure of what a portable carrier on `bt2` gives up |
 
 ## Roadmap
 
