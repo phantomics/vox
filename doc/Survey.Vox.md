@@ -11,6 +11,7 @@ provenance:
   session:     Psyche architecture discussion, Vox payload profiles and pre-hardware design; revised for the channel-program lineage, SpecOps's manifests, and Seed's interchange
 relates-to:
   - SEED-0009
+  - SEED-0023
   - SEED-0026
   - ORIGIN-0006
   - ORIGIN-0008
@@ -81,6 +82,18 @@ cites:
     external: true
   - title:    NVMe submission and completion queues, Linux io_uring, and IBM QDIO
     locator:  NVM Express base specification; io_uring documentation; z/Architecture QDIO
+    external: true
+  - title:    IBM System/360 Principles of Operation (A22-6821)
+    locator:  "Input/Output Operations: START I/O, the channel address word, the format of the channel command word, chaining, and the channel status word"
+    external: true
+  - title:    virtio
+    locator:  "OASIS, Virtual I/O Device (VIRTIO) specification: split virtqueues — the descriptor table, the NEXT flag that chains descriptors, the available and used rings; virtio over channel I/O (virtio-ccw)"
+    external: true
+  - title:    RDMA verbs
+    locator:  "InfiniBand Architecture Specification, Volume 1, and the libibverbs API: queue pairs, work requests, completion queues; ibv_post_send with a list of work requests; memory regions and their keys"
+    external: true
+  - title:    Cap'n Proto RPC
+    locator:  "capnproto.org, RPC protocol — promise pipelining; rpc.capnp"
     external: true
 ---
 
@@ -192,14 +205,21 @@ descends from.
 
 On IBM's System/360 and its successors to z/Architecture, the processor does
 not drive devices. A program builds a **channel program** — a list of channel
-command words in storage — and starts it with START SUBCHANNEL, whose operand,
-the operation-request block (ORB), names the channel program's address and its
-options. The channel subsystem then carries the program out on its own
-processors, without the CPU in the path, and reports the outcome in a
+command words in storage — and hands it to a channel to carry out, without the
+CPU in the path. On System/360 a program started it with START I/O, the channel
+address word (CAW) giving the program's address, and read its outcome in the
+channel status word (CSW) (cited, System/360 Principles of Operation). Since
+System/370-XA, whose channel subsystem z/Architecture keeps, a program starts
+it with START SUBCHANNEL, whose operand, the operation-request block (ORB),
+names the channel program's address and its options; the channel subsystem
+carries the program out on its own processors and reports the outcome in a
 subchannel-status word (SCSW), which the program retrieves with TEST
 SUBCHANNEL (cited, Principles of Operation).
 
-A **format-1 CCW** is eight bytes of fixed fields:
+System/360's CCW had one format, now called format 0, with a 24-bit data
+address. System/370-XA added **format 1**, the form the channel subsystem uses
+today, which widens the data address to 31 bits. A format-1 CCW is eight bytes
+of fixed fields:
 
 Table: The fields of a format-1 CCW.
 
@@ -243,7 +263,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
 | Data address and count | A buffer reference: a region, an offset, and a length, naming an exchange buffer; later a capability (cited, §4.2) |
 | Data chaining | A word naming several buffer references |
 | Command chaining | Chained words, run in order without a return to the submitter (cited, §5, "command chaining") |
-| Transfer in channel | None planned; graphs of dependent words in its place (cited, O25) |
+| Transfer in channel | None proposed; graphs of dependent words in its place (cited, O25) |
 | Program-controlled interruption | An intermediate completion, reporting progress through a chain |
 | Suspend and RESUME SUBCHANNEL | A chain held at a word and resumed (VOX-DRAFT-vox-O19) |
 | The ORB and START SUBCHANNEL | Submission: a word placed on a carrier's submission queue |
@@ -536,21 +556,18 @@ recursive manifests (SPECOPS-0013, SPECOPS-O65). Vox's choice there is
 therefore also a choice of when SpecOps builds recursion
 (VOX-DRAFT-vox-O5).
 
-**What the layer leaves to a canonical, untrusted format.** The probes also
-found what the layer at 0.2.8 does not do, and a decoder of Vox must therefore
-do, or ask the layer to do (VOX-DRAFT-vox-O14):
-
-Table: Checks a canonical decoder of untrusted input needs, and where the layer stands.
-
-| Check | The layer at 0.2.8 | Record |
-|---|---|---|
-| Refuse an LEB128 integer not in its shortest form | Writes the shortest form; reads any form | SPECOPS-O62 |
-| Bound an integer's value, not only its units | No limit on value | SPECOPS-O66 |
-| Refuse a fixed-width field cut short with the layer's condition | Fails in Lisp's bounds check, which code compiled at `(safety 0)` does not make | SPECOPS-O67 |
-| Canonical NaNs | A NaN's payload kept on SBCL only | VOX-DRAFT-vox-O2 |
-| Refuse an unknown tag | Refused by a `:case` with no `otherwise` branch; an unknown enumeration code reads as an integer | SPECOPS-0016 |
-| Intern nothing | Interns nothing; a walker may | VOX-DRAFT-vox-O3 |
-| Never continue past a failed check | `manifest-check-failed` offers `continue` and `use-value`; `(:check nil)` omits checks | SPECOPS-0016 |
+**What a canonical, untrusted format needs.** A decoder of Vox reads hostile
+input and must accept only canonical forms. It should refuse an LEB128 integer
+not in its shortest form; bound every integer's value, not only its length;
+refuse a field cut short with one condition, under every compilation policy;
+refuse any NaN but the canonical one; refuse an unknown tag; intern nothing;
+and never continue past a failed check. Which of these the manifest layer does,
+which it offers as an option, and which it leaves to Vox is the layer's state
+to report: SpecOps's Survey of Vox's structures records it for release 0.2.8,
+with the questions it opens in SpecOps (SPECOPS-0016, "What the layer offers
+Vox, and what it leaves" and "Security Considerations"; SPECOPS-O62,
+SPECOPS-O66, SPECOPS-O67). Where the work falls between Vox's decoder and the
+layer is open (VOX-DRAFT-vox-O14).
 
 ## Vox and Impulse
 
@@ -612,6 +629,16 @@ Seed's branches meet Vox at the directions their Survey names (SEED-0009,
   deterministic, compact, and replayable, and can be appended to a durable log
   without a separate format; its canonical bytes make it hashable.
 
+SEED-O15 names what remains for `grow` across images, and each part maps onto
+Vox. Serialization is the payload profiles. Error handling is the completion
+and its conditions (see "Completions"). Timeouts are a property of awaiting a
+completion. Authentication belongs to the carrier (VOX-DRAFT-vox-O9).
+Vocabulary versioning is the version of what a payload carries, apart from the
+format's own (VOX-DRAFT-vox-O18). Session identity across images — which
+session a remote call belongs to, and how long that holds — is a reference to
+something that stays in another image, and joins the question of how such
+references are carried (VOX-DRAFT-vox-O15).
+
 **A format, not a vocabulary.** Seed's Survey draws Impulse's distinction
 between what values may cross and what they mean. A branch's vocabulary is the
 shape of its normalized input; JSON from the browser, form parameters, and Vox
@@ -624,7 +651,8 @@ guarantee.
 **Input lent, not given.** A decoder could write straight from a request's
 bytes into a record the branch borrows for the length of its call, with no
 plist between, as a producer fills an exchange buffer that a Vox word then
-names (SEED-0026, "Inside the Image"; SEED-O118). The same ownership discipline
+names (SEED-0026, "Inside the Image: Holding a Branch's Input", the
+paragraph on the scratch record; SEED-O118). The same ownership discipline
 governs both: the record or buffer belongs to one party at a time.
 
 **What else Seed asks.** Seed's Survey leaves several questions to be answered
@@ -643,7 +671,8 @@ with Vox:
 - **Axes as Datum.** If the refactored manifestation keeps only declared data
   and structured axes, axis objects of plain data cross as sub-forms of their
   `fx` forms, and the results of passes are recomputed on arrival (SEED-0023;
-  SEED-0026, "A constraint on the refactor").
+  SEED-0026, "Between Images: Vox", the paragraph "A constraint on the
+  refactor").
 
 ## Carriers
 
@@ -718,23 +747,23 @@ completion as an input — the controller-sequenced dependencies of the record
   a non-canonical NaN gives two encodings one value, so a hash, a signature, or
   a replay check over bytes can be evaded by re-encoding, and two decoders may
   disagree about which form is valid (SPECOPS-0016, "Security
-  Considerations"). Vox's decoder refuses every form but the canonical one
-  (VOX-DRAFT-vox-O14).
-- **A decoder never continues past a failed check.** The manifest layer's
+  Considerations"). Vox's decoder should therefore refuse every form but the
+  canonical one (VOX-DRAFT-vox-O14).
+- **A decoder should never continue past a failed check.** The manifest layer's
   `continue` and `use-value` restarts, and its `(:check nil)` option, have no
   place in a decoder of what a carrier delivers; nor does code compiled at
   `(safety 0)`, under which a field cut short would be read past its source
   (SPECOPS-O67).
 - **Shared memory can change while it is read.** A word or frame read in place
   from a region a peer can write may change between a check and its use. A
-  decoder of shared memory copies a frame before decoding it, or the carrier
-  guarantees that a submitted entry is not written until its completion
-  (cited, §7.7, rule 3; VOX-DRAFT-vox-O8).
-- **Names select code only through tables.** A word's operation is resolved
-  through a table the serving endpoint keeps, never by finding a function or
-  loading a system named in a payload, which Seed's Survey identifies as the
-  least exposed way for a name from outside to select code (SEED-0026,
-  "Security Considerations").
+  decoder of shared memory should copy a frame before decoding it, or the
+  carrier should guarantee that a submitted entry is not written until its
+  completion (cited, §7.7, rule 3; VOX-DRAFT-vox-O8).
+- **Names should select code only through tables.** A word's operation should
+  be resolved through a table the serving endpoint keeps, never by finding a
+  function or loading a system named in a payload, which Seed's Survey
+  identifies as the least exposed way for a name from outside to select code
+  (SEED-0026, "Security Considerations").
 - **Symbols are not interned freely,** and **instances are reconstructed only by
   registered decoders** (above).
 - **Traffic is policed by class.** On Psyche the Vox controller classifies
@@ -796,8 +825,10 @@ Table: Vox deployment modes.
 
 - **IBM channel programs** — the ancestor of the Vox word: a declarative
   description of I/O carried out by an engine other than the processor (cited,
-  §5). Format-0 and format-1 CCWs, command and data chaining, program-controlled
-  interruption, suspend and resume, the SCSW and sense data, and later
+  §5). START I/O and the channel status word on System/360 (cited, System/360
+  Principles of Operation); since System/370-XA, START SUBCHANNEL, the ORB, and
+  the SCSW; format-0 and format-1 CCWs, command and data chaining,
+  program-controlled interruption, suspend and resume, sense data, and later
   transport mode and QDIO (cited, Principles of Operation); see "Vox words and
   channel programs".
 - **CBOR** (RFC 8949) — a binary data model with an extensible registry of tags
@@ -829,6 +860,26 @@ Table: Vox deployment modes.
   already is.
 - **NVMe queues, io_uring, and QDIO** — submission and completion queues shared
   between producer and consumer, the model for Vox's shared-memory carrier.
+- **virtio** — the standard interface of paravirtual devices. A virtqueue's
+  descriptors each name a buffer by address and length, and a flag chains a
+  descriptor to the next, so that one request gathers or scatters its data over
+  several buffers, as a CCW's data chaining does; available and used rings
+  carry requests to the device and their completion back. On s390, virtio-ccw
+  carries virtio's configuration over channel commands themselves (cited,
+  virtio). The closest modern relative of a buffer reference and of the
+  shared-memory carrier's rings.
+- **RDMA verbs** — work requests posted to the send and receive queues of a
+  queue pair, with completions reported in a completion queue; a list of work
+  requests can be posted at once, and buffers are named within memory regions
+  registered in advance and reached through their keys (cited, RDMA verbs). A
+  precedent for queue pairs between endpoints, for posting a chain of work in
+  one submission, and for buffer references checked against an authority the
+  receiver granted, as capabilities would later be.
+- **Cap'n Proto's promise pipelining** — a call may name the promised result of
+  an earlier call, before it resolves, as its target or argument, so that a
+  chain of dependent calls costs one round trip; the idea descends from the E
+  language (cited, Cap'n Proto RPC). Prior art for words that name other
+  words' completions (VOX-DRAFT-vox-O19; cited, O25).
 
 ## Honest Limits
 
@@ -996,7 +1047,11 @@ A reference to something that stays in another image needs a form, a scope, and
 a lifetime, and grants access to what it names (SEED-O107). Is a reference a
 profile of its own, beside a copy? What does it name — an image, an endpoint, a
 key — and when is it released? How does it relate to the architecture record's
-software global references and later capabilities?
+software global references and later capabilities? A session is one such
+reference: a remote call to a branch belongs to a session held in another image
+(SEED-O15). How does a word name the session it belongs to, how does the
+serving image check that the submitter may act in it, and what happens to words
+naming a session that has ended?
 
 ### VOX-DRAFT-vox-O16 — Who holds a failure's restarts?
 
