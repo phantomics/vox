@@ -1,3 +1,23 @@
 ;;; Compass allocation ledger for VOX. Append-only: one entry per line;
 ;;; never edit, reorder, or delete an entry (Compass §13). Maintained by
 ;;; compass assign, compass renumber, and compass init --ledger.
+(:id "VOX-0001" :kind :document :draft "VOX-DRAFT-vox" :path "doc/Survey.Vox.md" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O1" :kind :open-question :draft "VOX-DRAFT-vox-O1" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O2" :kind :open-question :draft "VOX-DRAFT-vox-O2" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O3" :kind :open-question :draft "VOX-DRAFT-vox-O3" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O4" :kind :open-question :draft "VOX-DRAFT-vox-O4" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O5" :kind :open-question :draft "VOX-DRAFT-vox-O5" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O6" :kind :open-question :draft "VOX-DRAFT-vox-O6" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O7" :kind :open-question :draft "VOX-DRAFT-vox-O7" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O8" :kind :open-question :draft "VOX-DRAFT-vox-O8" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O9" :kind :open-question :draft "VOX-DRAFT-vox-O9" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O10" :kind :open-question :draft "VOX-DRAFT-vox-O10" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O11" :kind :open-question :draft "VOX-DRAFT-vox-O11" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O12" :kind :open-question :draft "VOX-DRAFT-vox-O12" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O13" :kind :open-question :draft "VOX-DRAFT-vox-O13" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O14" :kind :open-question :draft "VOX-DRAFT-vox-O14" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O15" :kind :open-question :draft "VOX-DRAFT-vox-O15" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O16" :kind :open-question :draft "VOX-DRAFT-vox-O16" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O17" :kind :open-question :draft "VOX-DRAFT-vox-O17" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O18" :kind :open-question :draft "VOX-DRAFT-vox-O18" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")
+(:id "VOX-O19" :kind :open-question :draft "VOX-DRAFT-vox-O19" :host "VOX-0001" :date "2026-12-16" :by "Andrew Sengul")

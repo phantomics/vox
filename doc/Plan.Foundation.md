@@ -14,7 +14,7 @@ provenance:
   assistant:   claude-opus-5-5
   session:     Vox Survey revision and the plan for Vox's first implementation work
 relates-to:
-  - VOX-DRAFT-vox
+  - VOX-0001
   - SEED-0009
   - SEED-0026
   - SPECOPS-0010
@@ -66,7 +66,7 @@ cites:
 # Vox Foundation: Development Plan
 
 This Plan builds Vox's first stage and its canonical codec. The first stage is
-the one the Vox Survey ([VOX-DRAFT-vox](Survey.Vox.md)) and Seed's branch
+the one the Vox Survey ([VOX-0001](Survey.Vox.md)) and Seed's branch
 Survey ([SEED-0009](../../seed/doc/Survey.Branches.md)) both name: an abstract
 CLOS protocol and in-process queues within one image, with payloads validated
 against the Datum profile and copied, so that Seed's branches can call one
@@ -93,7 +93,7 @@ carrier must keep.
 
 The codec is different. Its type codes and canonical rules are the hardware's
 format in draft, and once signed or stored data depends on them they cannot
-change without a new version (VOX-DRAFT-vox, "The encoding"). Its decoding of
+change without a new version (VOX-0001, "The encoding"). Its decoding of
 Datum trees is the use case SpecOps's recursive manifests wait for
 (SPECOPS-D148), and SpecOps's recursion design waits in turn on how Vox's
 first encoder is built (SPECOPS-0013, SPECOPS-O65). A codec written as a
@@ -123,7 +123,7 @@ on recursion.
 
 ### VOX-DRAFT-foundation-D1 — The in-image stage comes first; the codec is built on SpecOps's recursive manifests, with no walker
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The in-image stage needs no encoder (Problem). SpecOps's
 recursion is release 0.3.0, after its format demonstrations; the steward will
 expedite SpecOps's remaining demonstrations, Lexter's formats and ELF, so that
@@ -135,7 +135,7 @@ manifest brings the bounds a walker writes by hand into the layer
 one image, and the in-image carrier, while SpecOps completes its
 demonstrations and builds recursion; then the codec, built directly on
 SpecOps 0.3.0, with Vox's Datum values as a test format of recursion. Vox
-writes no walker of its own. This answers VOX-DRAFT-vox-O5, and SPECOPS-O65
+writes no walker of its own. This answers VOX-O5, and SPECOPS-O65
 from Vox's side.
 **Alternatives:** A walker first, moved to recursive manifests later (not
 taken: it would be written twice); a joint design of recursion now (not taken:
@@ -143,7 +143,7 @@ the steward chose to finish SpecOps's demonstrations first).
 
 ### VOX-DRAFT-foundation-D2 — Systems, tests, and dependencies
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Vox is a Common Lisp system meant as a reference for hardware,
 and should load where SpecOps does. Its carriers need threads, locks, and
 condition variables. SpecOps and Origin test with FiveAM and cl-hamcrest under
@@ -161,13 +161,13 @@ would tie Vox to one implementation); SpecOps as a dependency from the start
 
 ### VOX-DRAFT-foundation-D3 — Datum is checked against a profile, as a tree, within limits
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Seed asks that payloads be checked against Datum even when
 nothing is encoded, catching closures, cycles, and unbounded depth
 (SEED-0026, "Between Images: Vox"). The Survey's Datum is numbers, characters,
 strings, keywords and symbols of registered packages, `T` and `NIL`, proper
 lists, and general vectors, as trees, bounded in depth, length, and total size
-(VOX-DRAFT-vox, "Payload profiles").
+(VOX-0001, "Payload profiles").
 **Decision:** A profile is an object holding its limits. Checking a value
 against the Datum profile accepts integers, ratios, single and double floats,
 characters, strings, keywords, `T`, `NIL`, symbols of registered packages,
@@ -188,11 +188,11 @@ are not simple are settled by VOX-DRAFT-foundation-O1.
 **Alternatives:** A predicate without conditions (not taken: a refusal should
 say what and where); accepting shared conses and copying them as a tree (not
 taken: the receiver would see a different shape from the sender's, which the
-Survey excludes until a later profile, VOX-DRAFT-vox-O6); refusing repeated
+Survey excludes until a later profile, VOX-O6); refusing repeated
 strings and vectors as repeated conses are (not taken: two equal literals may
 be one object without the programmer's meaning it); passing a repeated string
 or vector by reference to its first occurrence (deferred to
-VOX-DRAFT-vox-O6: equal payloads would encode differently by the identity of
+VOX-O6: equal payloads would encode differently by the identity of
 their parts, breaking canonical form; nested references could stand for a far
 larger tree than they occupy; and every carrier would have to keep the
 sharing. The space a repeated array would save belongs to exchange buffers,
@@ -202,7 +202,7 @@ architecture record proposes for frozen arrays, cited, §3.2).
 
 ### VOX-DRAFT-foundation-D4 — Payloads are copied at submission, in the same pass that checks them
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Within one image a payload would share structure with its
 sender, and branches change their input destructively, so a receiving branch
 could corrupt its caller's data in the image where a call across images never
@@ -220,10 +220,10 @@ every other carrier's).
 
 ### VOX-DRAFT-foundation-D5 — Symbols resolve through the receiver's registry; others become descriptors; nothing is interned
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Survey resolves keywords and symbols of registered packages,
 and carries any other symbol as a descriptor of package and name, never
-interned (VOX-DRAFT-vox-O3). Seed's forms need some symbols of other packages,
+interned (VOX-O3). Seed's forms need some symbols of other packages,
 such as the Classic class a lens describes (SEED-O112). A carrier within one
 image must give the result a carrier between images would.
 **Decision:** Keywords, `T`, and `NIL` always resolve. Each endpoint keeps a
@@ -237,7 +237,7 @@ refused. On the wire, a symbol other than a keyword is written as its
 package's name and its own, and the receiver resolves it, with `find-symbol`,
 only if the package is registered and the symbol is external in it, or makes a
 descriptor; packages are named by their names, never their nicknames. This
-answers VOX-DRAFT-vox-O3 provisionally.
+answers VOX-O3 provisionally.
 **Alternatives:** Keywords only, as Impulse sends (not taken: names of classes
 would lose their packages, SEED-O112); one registry for the image (not taken:
 endpoints in one image may serve different peers); every symbol of a
@@ -247,9 +247,9 @@ too wide" that SEED-O112 warns of).
 
 ### VOX-DRAFT-foundation-D6 — Words, endpoints, carriers, and completions are CLOS protocol classes; operations resolve through the endpoint's table
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Survey's carriers, endpoints, and completion handling are
-extensible families (VOX-DRAFT-vox, "Why the substrate fits"), and a name from
+extensible families (VOX-0001, "Why the substrate fits"), and a name from
 outside the image should select code only through a table the receiver keeps
 (SEED-0026, "Security Considerations").
 **Decision:** A word carries an identifier, an operation named by a keyword, a
@@ -270,7 +270,7 @@ from outside would select arbitrary code).
 
 ### VOX-DRAFT-foundation-D7 — The submitting interface is `vox-submit`, `vox-await`, `vox-resolved-p`, and `vox-cancel`
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Submitting work and receiving its outcome are separate events on
 every carrier: a word crosses a queue, an endpoint serves it in its own time,
 and its peer may be slow, busy, or gone. Seed's first uses need a result to
@@ -302,9 +302,9 @@ cancellation need the completion; it is a convenience over `vox-submit` and
 
 ### VOX-DRAFT-foundation-D8 — Failures cross as data; the caller's side signals them, with its own restarts
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Survey leaves open whether a failure's restarts are the
-caller's or the failing endpoint's (VOX-DRAFT-vox-O16, SEED-O108). A
+caller's or the failing endpoint's (VOX-O16, SEED-O108). A
 condition object is local to its image and belongs to the Never profile. A
 failure that crosses as data needs nothing held open, and any peer can take
 part, as Impulse's answers do (ORIGIN-D24).
@@ -321,9 +321,9 @@ failed word in this Plan returns no partial result. Retrying is the caller's
 choice, and whether it is safe depends on the operation's effect class: a word
 that only reads may be retried freely, but one whose effect accumulates may
 have taken effect before it failed, and retrying it may repeat the effect.
-Until words or operations declare their effect class (VOX-DRAFT-vox-O17),
+Until words or operations declare their effect class (VOX-O17),
 `retry-submission` resubmits the word as it was, and the caller answers for
-the consequence. This answers VOX-DRAFT-vox-O16 for the first carrier;
+the consequence. This answers VOX-O16 for the first carrier;
 restarts held open by the failing endpoint may be added later.
 **Alternatives:** Restarts held open by the failing endpoint, as Swank's
 debugger holds them (not taken now: it holds resources for the wait and needs
@@ -332,7 +332,7 @@ enough for Seed's first use).
 
 ### VOX-DRAFT-foundation-D9 — The in-image carrier is a bounded queue pair served by the endpoint's workers
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The in-image carrier is the first stage of the record's staged
 path, queue-mediated threads within one process (cited, §11), and the model
 of the shared-memory carrier's queue pairs that follows it.
@@ -350,18 +350,18 @@ carrier has).
 
 ### VOX-DRAFT-foundation-D10 — Chains are linear; a word that fails skips the words chained after it
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Command chaining runs the next CCW when one ends, and Seed's
-effects are a chain carried out at commit (VOX-DRAFT-vox, "Vox words and
+effects are a chain carried out at commit (VOX-0001, "Vox words and
 channel programs"). The Survey leaves open what chaining means
-(VOX-DRAFT-vox-O19).
+(VOX-O19).
 **Decision:** A chain is a list of words, each but the last carrying the chain
 flag, submitted together and carried out in order on one worker, with no
 return to the submitter between them. If a word fails or is cancelled, every
 word chained after it completes with the status `:skipped`, naming the word
 that ended the chain. Intermediate completions, chains held and resumed, and
 graphs of dependent words (cited, O25) are later work. This answers
-VOX-DRAFT-vox-O19 in part.
+VOX-O19 in part.
 **Alternatives:** Continuing past a failed word (not taken: a chain's later
 steps usually depend on its earlier ones, as Seed's effects do); chains left
 to the caller (not taken: chaining is the channel model's saving of round
@@ -369,8 +369,8 @@ trips).
 
 ### VOX-DRAFT-foundation-D11 — The Datum profile's limits have defaults, and an endpoint may tighten them
 
-**Status:** Proposed
-**Context:** Everything Vox reads is bounded (VOX-DRAFT-vox, "Security
+**Status:** Accepted
+**Context:** Everything Vox reads is bounded (VOX-0001, "Security
 Considerations"), and SpecOps's recursive manifests bound depth at 64 by
 default (SPECOPS-D142), after Cap'n Proto.
 **Decision:** The Datum profile's defaults are a depth of 64; 65,536 elements
@@ -384,18 +384,18 @@ refuse what the codec would refuse).
 
 ### VOX-DRAFT-foundation-D12 — Vox assigns provisional type codes now, on the layout of Psyche's tags
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The architecture record structures its 8-bit tag by the upper
 nibble — heap-reference types, immediates and system types, instance headers —
 but assigns no values, and reserves system-type subtypes for Vox word
-descriptors and exchange-buffer tokens (cited, §3.2; VOX-DRAFT-vox-O1).
+descriptors and exchange-buffer tokens (cited, §3.2; VOX-O1).
 **Decision:** Vox assigns one-byte type codes for the value kinds of its
 Survey's table, laid out on the record's nibbles: kinds the record treats as
 immediates or system types under upper nibbles 8 to B, heap-reference kinds
 under 0 to 7, and no codes under C to F, which hold instance headers. The
 assignment is one table in Vox's source, later described in a Reference. It is
 provisional, as format version 0, until the format is frozen, and is offered
-to the architecture record for adoption. This answers VOX-DRAFT-vox-O1
+to the architecture record for adoption. This answers VOX-O1
 provisionally.
 **Alternatives:** Waiting for a joint assignment with the architecture record
 (not taken: the codec needs codes, and a provisional table is the proposal);
@@ -404,9 +404,9 @@ hardware's in draft).
 
 ### VOX-DRAFT-foundation-D13 — Floats are bit-exact; negative zero is kept; NaNs have one canonical form
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** The Survey writes floats as their IEEE bits and leaves NaNs and
-negative zero open (VOX-DRAFT-vox-O2). RISC-V canonicalizes NaNs and ARM
+negative zero open (VOX-O2). RISC-V canonicalizes NaNs and ARM
 propagates their payloads (cited, §3.8); SpecOps keeps a NaN's payload on SBCL
 only (SPECOPS-0016).
 **Decision:** Single and double floats are written as their bits; a single
@@ -417,24 +417,24 @@ implementation represents it as a single or double float. On an
 implementation that cannot represent NaNs or infinities, a decoder that reads
 one refuses it with the decoder's own condition, naming the value's bits,
 rather than failing in the conversion from bits to a float. This answers
-VOX-DRAFT-vox-O2 provisionally.
+VOX-O2 provisionally.
 **Alternatives:** NaN payloads kept (not taken: implementations disagree, and
 two NaNs of different bits would make one value two encodings); negative zero
 folded to zero (not taken: Common Lisp distinguishes them).
 
 ### VOX-DRAFT-foundation-D14 — A word has one fixed-width layout on every carrier; frames differ by carrier
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A CCW is a fixed record. A word in a queue in shared memory is
 read in place and may be patched, which needs fixed widths; a frame on a
-stream suits LEB128 (VOX-DRAFT-vox-O13, SPECOPS-O63).
+stream suits LEB128 (VOX-O13, SPECOPS-O63).
 **Decision:** A word's and a completion's fixed parts are of fixed width,
 read in place, the same on every carrier, with their variable parts — the
 payload and any buffer references beyond the fixed part — following as bodies
 whose lengths the fixed part gives. Frames carry words on streams, with LEB128
 lengths, and a queue in shared memory holds words without frames. Datum
 payloads use LEB128 throughout. The word's fields are settled with the codec
-(VOX-DRAFT-foundation-O2, VOX-DRAFT-vox-O11). This answers VOX-DRAFT-vox-O13
+(VOX-DRAFT-foundation-O2, VOX-O11). This answers VOX-O13
 provisionally.
 **Alternatives:** LEB128 everywhere (not taken: a word could not be read or
 patched in place); a different word layout for each carrier (not taken: a
@@ -442,11 +442,11 @@ word would change form as it crossed carriers).
 
 ### VOX-DRAFT-foundation-D15 — Canonical checks: Vox asks the layer for minimal LEB128 and truncation, and checks values itself
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A canonical decoder of untrusted input must refuse non-minimal
 LEB128, bound integers' values, refuse fields cut short, refuse non-canonical
 NaNs and unknown tags, intern nothing, and never continue past a failed check
-(VOX-DRAFT-vox, "Vox and SpecOps"; VOX-DRAFT-vox-O14). A recursive read gives
+(VOX-0001, "Vox and SpecOps"; VOX-O14). A recursive read gives
 values, not their encodings, so a non-minimal LEB128 cannot be seen after it.
 **Decision:** Vox asks SpecOps to settle SPECOPS-O62, an option by which an
 LEB128 field refuses a form longer than its value needs, and SPECOPS-O67, one
@@ -455,14 +455,14 @@ conversion from the plists a read gives checks integers' values against its
 limits, NaNs, symbols, and tags itself. Vox's decoder never uses `(:check nil)`
 or the layer's `continue` and `use-value` restarts, and is never compiled at
 `(safety 0)`. Until SPECOPS-O62 is settled, the codec is not used on
-untrusted input. This answers VOX-DRAFT-vox-O14 provisionally.
+untrusted input. This answers VOX-O14 provisionally.
 **Alternatives:** Every check in Vox (not taken: minimal LEB128 can be checked
 only as it is read, and every canonical format needs it); every check in the
 layer (not taken: the profile's limits and its symbol rules are Vox's).
 
 ### VOX-DRAFT-foundation-D16 — Vox supplies the protocol and a worked effects executor; Seed adopts them and may take the executor over
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Seed's effects are Lisp data shaped like Vox words, run by an
 executor at commit, and Seed asks whether the executor should already
 implement the Vox carrier protocol (SEED-O19). Seed's own `grow` adapter is
@@ -587,7 +587,7 @@ Within one image an operation is a keyword resolved through the serving
 endpoint's table. A fixed-width word (VOX-DRAFT-foundation-D14) could carry a
 numeric code agreed between endpoints, or the operation's name in its
 variable part. Which serves both the fixed layout and the hardware's
-operations (VOX-DRAFT-vox-O11)?
+operations (VOX-O11)?
 
 ### VOX-DRAFT-foundation-O3 — What may a failure's detail disclose by default?
 
