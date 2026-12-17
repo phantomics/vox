@@ -1,5 +1,5 @@
 ---
-id:            VOX-DRAFT-foundation
+id:            VOX-0002
 title:         Vox Foundation Plan
 genre:         Plan
 scope:         project
@@ -23,28 +23,28 @@ relates-to:
   - SPECOPS-0016
   - ORIGIN-0006
 decisions:
-  - VOX-DRAFT-foundation-D1
-  - VOX-DRAFT-foundation-D2
-  - VOX-DRAFT-foundation-D3
-  - VOX-DRAFT-foundation-D4
-  - VOX-DRAFT-foundation-D5
-  - VOX-DRAFT-foundation-D6
-  - VOX-DRAFT-foundation-D7
-  - VOX-DRAFT-foundation-D8
-  - VOX-DRAFT-foundation-D9
-  - VOX-DRAFT-foundation-D10
-  - VOX-DRAFT-foundation-D11
-  - VOX-DRAFT-foundation-D12
-  - VOX-DRAFT-foundation-D13
-  - VOX-DRAFT-foundation-D14
-  - VOX-DRAFT-foundation-D15
-  - VOX-DRAFT-foundation-D16
+  - VOX-D1
+  - VOX-D2
+  - VOX-D3
+  - VOX-D4
+  - VOX-D5
+  - VOX-D6
+  - VOX-D7
+  - VOX-D8
+  - VOX-D9
+  - VOX-D10
+  - VOX-D11
+  - VOX-D12
+  - VOX-D13
+  - VOX-D14
+  - VOX-D15
+  - VOX-D16
 open-questions:
-  - VOX-DRAFT-foundation-O1
-  - VOX-DRAFT-foundation-O2
-  - VOX-DRAFT-foundation-O3
-  - VOX-DRAFT-foundation-O4
-  - VOX-DRAFT-foundation-O5
+  - VOX-O20
+  - VOX-O21
+  - VOX-O22
+  - VOX-O23
+  - VOX-O24
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
     locator:  ~/src/chat/PsycheArchitecture.md, §3.2, §3.8, §5, §11; O24, O25
@@ -121,7 +121,7 @@ on recursion.
 
 ## Settled Decisions
 
-### VOX-DRAFT-foundation-D1 — The in-image stage comes first; the codec is built on SpecOps's recursive manifests, with no walker
+### VOX-D1 — The in-image stage comes first; the codec is built on SpecOps's recursive manifests, with no walker
 
 **Status:** Accepted
 **Context:** The in-image stage needs no encoder (Problem). SpecOps's
@@ -141,7 +141,7 @@ from Vox's side.
 taken: it would be written twice); a joint design of recursion now (not taken:
 the steward chose to finish SpecOps's demonstrations first).
 
-### VOX-DRAFT-foundation-D2 — Systems, tests, and dependencies
+### VOX-D2 — Systems, tests, and dependencies
 
 **Status:** Accepted
 **Context:** Vox is a Common Lisp system meant as a reference for hardware,
@@ -159,7 +159,7 @@ decision naming it.
 would tie Vox to one implementation); SpecOps as a dependency from the start
 (not taken: the first steps do not use it).
 
-### VOX-DRAFT-foundation-D3 — Datum is checked against a profile, as a tree, within limits
+### VOX-D3 — Datum is checked against a profile, as a tree, within limits
 
 **Status:** Accepted
 **Context:** Seed asks that payloads be checked against Datum even when
@@ -171,7 +171,7 @@ lists, and general vectors, as trees, bounded in depth, length, and total size
 **Decision:** A profile is an object holding its limits. Checking a value
 against the Datum profile accepts integers, ratios, single and double floats,
 characters, strings, keywords, `T`, `NIL`, symbols of registered packages,
-symbol descriptors (VOX-DRAFT-foundation-D5), proper lists, and general
+symbol descriptors (VOX-D5), proper lists, and general
 vectors, and refuses everything else: functions, streams, structures and
 instances, hash tables, improper lists, and specialized arrays other than
 strings. Identity is checked only for conses, strings, and vectors; symbols,
@@ -180,11 +180,11 @@ is refused, as structure shared like a graph's, and a cycle is refused
 whatever it passes through. A string or vector reached twice, as a compiler
 may make of two equal literal strings, is copied apart: each occurrence is
 copied on its own, and counts against the limits each time
-(VOX-DRAFT-foundation-D4). A value that passes is copied as a tree. A refusal
+(VOX-D4). A value that passes is copied as a tree. A refusal
 signals a `datum-error`, whose subclasses name its cause — a value outside the
 profile, structure shared or circular, or a limit exceeded, with the limit's
 kind — and the path to the offending element. Complex numbers and arrays that
-are not simple are settled by VOX-DRAFT-foundation-O1.
+are not simple are settled by VOX-O20.
 **Alternatives:** A predicate without conditions (not taken: a refusal should
 say what and where); accepting shared conses and copying them as a tree (not
 taken: the receiver would see a different shape from the sender's, which the
@@ -200,7 +200,7 @@ which name one region from several words at no cost, and to content-addressed
 array blocks, for the Arrays profile's Plan, after the content hash the
 architecture record proposes for frozen arrays, cited, §3.2).
 
-### VOX-DRAFT-foundation-D4 — Payloads are copied at submission, in the same pass that checks them
+### VOX-D4 — Payloads are copied at submission, in the same pass that checks them
 
 **Status:** Accepted
 **Context:** Within one image a payload would share structure with its
@@ -218,7 +218,7 @@ simple vectors.
 copying only on request (not taken: the in-image semantics would differ from
 every other carrier's).
 
-### VOX-DRAFT-foundation-D5 — Symbols resolve through the receiver's registry; others become descriptors; nothing is interned
+### VOX-D5 — Symbols resolve through the receiver's registry; others become descriptors; nothing is interned
 
 **Status:** Accepted
 **Context:** The Survey resolves keywords and symbols of registered packages,
@@ -245,7 +245,7 @@ registered package resolved, internal ones included (not taken: registering a
 package would expose symbols its authors never exported, the registry "drawn
 too wide" that SEED-O112 warns of).
 
-### VOX-DRAFT-foundation-D6 — Words, endpoints, carriers, and completions are CLOS protocol classes; operations resolve through the endpoint's table
+### VOX-D6 — Words, endpoints, carriers, and completions are CLOS protocol classes; operations resolve through the endpoint's table
 
 **Status:** Accepted
 **Context:** The Survey's carriers, endpoints, and completion handling are
@@ -268,7 +268,7 @@ people, and Seed's effects convert to words where they are submitted);
 operations resolved by `find-symbol` and `symbol-function` (not taken: a name
 from outside would select arbitrary code).
 
-### VOX-DRAFT-foundation-D7 — The submitting interface is `vox-submit`, `vox-await`, `vox-resolved-p`, and `vox-cancel`
+### VOX-D7 — The submitting interface is `vox-submit`, `vox-await`, `vox-resolved-p`, and `vox-cancel`
 
 **Status:** Accepted
 **Context:** Submitting work and receiving its outcome are separate events on
@@ -300,7 +300,7 @@ only form: it would serialize every caller's words, and chains, polling, and
 cancellation need the completion; it is a convenience over `vox-submit` and
 `vox-await`, which may be added).
 
-### VOX-DRAFT-foundation-D8 — Failures cross as data; the caller's side signals them, with its own restarts
+### VOX-D8 — Failures cross as data; the caller's side signals them, with its own restarts
 
 **Status:** Accepted
 **Context:** The Survey leaves open whether a failure's restarts are the
@@ -330,7 +330,7 @@ debugger holds them (not taken now: it holds resources for the wait and needs
 a peer that understands restarts); both from the start (not taken: one is
 enough for Seed's first use).
 
-### VOX-DRAFT-foundation-D9 — The in-image carrier is a bounded queue pair served by the endpoint's workers
+### VOX-D9 — The in-image carrier is a bounded queue pair served by the endpoint's workers
 
 **Status:** Accepted
 **Context:** The in-image carrier is the first stage of the record's staged
@@ -343,12 +343,12 @@ write their completions; completions are delivered in the order words finish.
 Tests may instead run a carrier in an immediate mode, in which a handler runs
 on the submitting thread before `vox-submit` returns. A full submission queue
 makes `vox-submit` wait, within the timeout it is given
-(VOX-DRAFT-foundation-D7, VOX-DRAFT-foundation-O4).
+(VOX-D7, VOX-O23).
 **Alternatives:** A thread for every word (not taken: unbounded); immediate
 mode only (not taken: it would hide the ordering and concurrency every later
 carrier has).
 
-### VOX-DRAFT-foundation-D10 — Chains are linear; a word that fails skips the words chained after it
+### VOX-D10 — Chains are linear; a word that fails skips the words chained after it
 
 **Status:** Accepted
 **Context:** Command chaining runs the next CCW when one ends, and Seed's
@@ -367,7 +367,7 @@ steps usually depend on its earlier ones, as Seed's effects do); chains left
 to the caller (not taken: chaining is the channel model's saving of round
 trips).
 
-### VOX-DRAFT-foundation-D11 — The Datum profile's limits have defaults, and an endpoint may tighten them
+### VOX-D11 — The Datum profile's limits have defaults, and an endpoint may tighten them
 
 **Status:** Accepted
 **Context:** Everything Vox reads is bounded (VOX-0001, "Security
@@ -382,7 +382,7 @@ revised by measurement before the codec's format is frozen.
 limit prevents); the codec's limits only (not taken: the in-image stage must
 refuse what the codec would refuse).
 
-### VOX-DRAFT-foundation-D12 — Vox assigns provisional type codes now, on the layout of Psyche's tags
+### VOX-D12 — Vox assigns provisional type codes now, on the layout of Psyche's tags
 
 **Status:** Accepted
 **Context:** The architecture record structures its 8-bit tag by the upper
@@ -402,7 +402,7 @@ provisionally.
 codes unrelated to the record's layout (not taken: the software format is the
 hardware's in draft).
 
-### VOX-DRAFT-foundation-D13 — Floats are bit-exact; negative zero is kept; NaNs have one canonical form
+### VOX-D13 — Floats are bit-exact; negative zero is kept; NaNs have one canonical form
 
 **Status:** Accepted
 **Context:** The Survey writes floats as their IEEE bits and leaves NaNs and
@@ -422,7 +422,7 @@ VOX-O2 provisionally.
 two NaNs of different bits would make one value two encodings); negative zero
 folded to zero (not taken: Common Lisp distinguishes them).
 
-### VOX-DRAFT-foundation-D14 — A word has one fixed-width layout on every carrier; frames differ by carrier
+### VOX-D14 — A word has one fixed-width layout on every carrier; frames differ by carrier
 
 **Status:** Accepted
 **Context:** A CCW is a fixed record. A word in a queue in shared memory is
@@ -434,13 +434,13 @@ payload and any buffer references beyond the fixed part — following as bodies
 whose lengths the fixed part gives. Frames carry words on streams, with LEB128
 lengths, and a queue in shared memory holds words without frames. Datum
 payloads use LEB128 throughout. The word's fields are settled with the codec
-(VOX-DRAFT-foundation-O2, VOX-O11). This answers VOX-O13
+(VOX-O21, VOX-O11). This answers VOX-O13
 provisionally.
 **Alternatives:** LEB128 everywhere (not taken: a word could not be read or
 patched in place); a different word layout for each carrier (not taken: a
 word would change form as it crossed carriers).
 
-### VOX-DRAFT-foundation-D15 — Canonical checks: Vox asks the layer for minimal LEB128 and truncation, and checks values itself
+### VOX-D15 — Canonical checks: Vox asks the layer for minimal LEB128 and truncation, and checks values itself
 
 **Status:** Accepted
 **Context:** A canonical decoder of untrusted input must refuse non-minimal
@@ -460,7 +460,7 @@ untrusted input. This answers VOX-O14 provisionally.
 only as it is read, and every canonical format needs it); every check in the
 layer (not taken: the profile's limits and its symbol rules are Vox's).
 
-### VOX-DRAFT-foundation-D16 — Vox supplies the protocol and a worked effects executor; Seed adopts them and may take the executor over
+### VOX-D16 — Vox supplies the protocol and a worked effects executor; Seed adopts them and may take the executor over
 
 **Status:** Accepted
 **Context:** Seed's effects are Lisp data shaped like Vox words, run by an
@@ -492,7 +492,7 @@ Table: The intended files of the system and what each holds.
 | `src/protocol.lisp` | Words, completions, endpoints, carriers, and their generic functions |
 | `src/endpoint.lisp` | Operation tables, `define-operation`, failure detail |
 | `src/in-image.lisp` | The in-image carrier: queue pairs, workers, immediate mode, chains |
-| `src/examples/effects.lisp` | The worked effects executor (VOX-DRAFT-foundation-D16) |
+| `src/examples/effects.lisp` | The worked effects executor (VOX-D16) |
 | `src/codec/` | In the codec's step: manifests, encoder, decoder, printed form |
 | `test/` | Square's package, helpers, and test files, and the carrier conformance suite |
 
@@ -534,17 +534,17 @@ delivers before any shared memory or socket exists.
 ## The codec's step
 
 When SpecOps 0.3.0 is released, the codec is built on it
-(VOX-DRAFT-foundation-D1):
+(VOX-D1):
 
 - Vox's manifests for the frame, the word, the completion, the array header,
   and the Datum value, declared in this repository after SpecOps's probes
-  (SPECOPS-0016), with the provisional codes of VOX-DRAFT-foundation-D12.
+  (SPECOPS-0016), with the provisional codes of VOX-D12.
 - The encoder, which chooses each node's tag from the value and writes the
   node through its manifest, since the layer chooses only by fields
   (SPECOPS-0010).
 - The decoder, which reads through the recursive manifest, with the layer's
   limits set from the profile's, and converts the plists it reads into values,
-  making the checks of VOX-DRAFT-foundation-D15.
+  making the checks of VOX-D15.
 - The printed form, written for people and read back through a hardened
   reader with evaluation disabled, after Impulse's codec (ORIGIN-0006), with
   round-trip tests binding it to the binary form.
@@ -564,7 +564,7 @@ When SpecOps 0.3.0 is released, the codec is built on it
   carries and the in-image carrier passes through unchanged; their regions and
   ownership belong to the shared-memory carrier's Plan.
 - **Seed's adoption** — the `grow` adapter and Seed's use of the executor — is
-  Seed's work (VOX-DRAFT-foundation-D16).
+  Seed's work (VOX-D16).
 - **Risks.** The codec waits on SpecOps's schedule. Provisional codes and limits
   may harden by use before they are reviewed; the format stays version 0, and
   no signed or stored data is written under it, until it is frozen. The
@@ -574,25 +574,25 @@ When SpecOps 0.3.0 is released, the codec is built on it
 
 ## Open Questions
 
-### VOX-DRAFT-foundation-O1 — Are complex numbers and arrays that are not simple Datum?
+### VOX-O20 — Are complex numbers and arrays that are not simple Datum?
 
 The architecture record's Datum names numbers without listing complex ones,
 and Common Lisp strings and vectors may have fill pointers or be displaced.
 Should complex numbers be Datum, and should a string or vector that is not
 simple cross as the simple copy of its active elements, or be refused?
 
-### VOX-DRAFT-foundation-O2 — How are operations named on the wire?
+### VOX-O21 — How are operations named on the wire?
 
 Within one image an operation is a keyword resolved through the serving
-endpoint's table. A fixed-width word (VOX-DRAFT-foundation-D14) could carry a
+endpoint's table. A fixed-width word (VOX-D14) could carry a
 numeric code agreed between endpoints, or the operation's name in its
 variable part. Which serves both the fixed layout and the hardware's
 operations (VOX-O11)?
 
-### VOX-DRAFT-foundation-O3 — What may a failure's detail disclose by default?
+### VOX-O22 — What may a failure's detail disclose by default?
 
 The default detail gives a condition's class name and printed message
-(VOX-DRAFT-foundation-D8). A message may reveal what the receiver should not
+(VOX-D8). A message may reveal what the receiver should not
 see (SEED-0026, "Security Considerations"). Should the default be the class
 name alone, with messages disclosed only by an endpoint that chooses to?
 Printing a message also runs the condition's report function, which may
@@ -600,15 +600,15 @@ itself signal an error, or loop, while the failure detail is being built. If
 messages are disclosed, should the endpoint print them under a handler that
 falls back to the class name, and within a bound on the message's length?
 
-### VOX-DRAFT-foundation-O4 — What does a full submission queue do?
+### VOX-O23 — What does a full submission queue do?
 
-`vox-submit` waits when the queue is full (VOX-DRAFT-foundation-D9). Should it
+`vox-submit` waits when the queue is full (VOX-D9). Should it
 instead fail at once, or should the queue grow? The shared-memory carrier's
 queues are fixed in size, and the answer should be the same for every carrier.
 
-### VOX-DRAFT-foundation-O5 — Which errors does an endpoint catch?
+### VOX-O24 — Which errors does an endpoint catch?
 
-An endpoint turns a handler's errors into failures (VOX-DRAFT-foundation-D8).
+An endpoint turns a handler's errors into failures (VOX-D8).
 Should it catch every serious condition, so that no handler can end a worker,
 or only errors, leaving conditions such as exhausted storage to end the
 worker and its carrier?
@@ -631,22 +631,22 @@ Table: Prior systems and what this plan draws from each.
 
 ## Roadmap
 
-1. **Scaffold** (VOX-DRAFT-foundation-D2): the systems, packages, Square's test
+1. **Scaffold** (VOX-D2): the systems, packages, Square's test
    layout, and `test-op`.
-2. **Datum in the image** (VOX-DRAFT-foundation-D3, VOX-DRAFT-foundation-D4,
-   VOX-DRAFT-foundation-D5, VOX-DRAFT-foundation-D11): profiles and limits,
+2. **Datum in the image** (VOX-D3, VOX-D4,
+   VOX-D5, VOX-D11): profiles and limits,
    `check-datum`, `copy-datum`, the registry and symbol descriptors, and their
    conditions, with tests of every refusal.
-3. **The in-image carrier** (VOX-DRAFT-foundation-D6 to
-   VOX-DRAFT-foundation-D10): words, endpoints and operation tables,
+3. **The in-image carrier** (VOX-D6 to
+   VOX-D10): words, endpoints and operation tables,
    completions, `vox-submit` and its companions, failures as data, chains,
    immediate mode, and the carrier conformance suite.
-4. **The effects executor** (VOX-DRAFT-foundation-D16): the worked example and
+4. **The effects executor** (VOX-D16): the worked example and
    its test double, offered to Seed for adoption.
 5. **SpecOps's recursion**, in SpecOps: its remaining demonstrations, then
    release 0.3.0, with SPECOPS-O62 and SPECOPS-O67 settled
-   (VOX-DRAFT-foundation-D15).
-6. **The codec** (VOX-DRAFT-foundation-D1, VOX-DRAFT-foundation-D12 to
-   VOX-DRAFT-foundation-D15): manifests, encoder, decoder, printed form, golden
+   (VOX-D15).
+6. **The codec** (VOX-D1, VOX-D12 to
+   VOX-D15): manifests, encoder, decoder, printed form, golden
    encodings, and the loopback carrier.
 7. **The next Plans:** the Arrays profile and the shared-memory carrier.

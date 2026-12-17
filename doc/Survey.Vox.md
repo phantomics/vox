@@ -14,7 +14,7 @@ provenance:
   assistant:   claude-opus-5-5
   session:     Psyche architecture discussion, Vox payload profiles and pre-hardware design; revised for the channel-program lineage, SpecOps's manifests, and Seed's interchange
 relates-to:
-  - VOX-DRAFT-foundation
+  - VOX-0002
   - SEED-0009
   - SEED-0023
   - SEED-0026
@@ -560,7 +560,7 @@ until Vox's first encoder answers whether it uses the walker or waits for
 recursive manifests (SPECOPS-0013, SPECOPS-O65). Vox's Foundation Plan has
 made that choice: the codec waits for release 0.3.0 and is built on recursive
 manifests, and SpecOps's remaining demonstrations come first
-(VOX-DRAFT-foundation-D1; VOX-O5).
+(VOX-D1; VOX-O5).
 
 **What a canonical, untrusted format needs.** A decoder of Vox reads hostile
 input and must accept only canonical forms. It should refuse an LEB128 integer
@@ -911,7 +911,7 @@ Table: Vox deployment modes.
   it is read — need careful handling.
 - **Vox's schedule and SpecOps's are coupled.** Vox's codec is built on
   recursive manifests and so waits for SpecOps's release 0.3.0, after SpecOps's
-  remaining demonstrations (VOX-DRAFT-foundation-D1); until then Vox has its
+  remaining demonstrations (VOX-D1); until then Vox has its
   in-image stage but no encoding.
 - **Interoperation with foreign systems** is not a goal of the first profiles,
   though Datum's small, fixed model is deliberately implementable outside Lisp.
@@ -960,7 +960,7 @@ does the numeric tower need, and which of the system-type subtypes the record
 reserves for Vox word descriptors and exchange-buffer tokens does the software
 format use?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D12:
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-D12:
 one-byte codes laid out on the architecture record's nibbles, held in one
 table as format version 0 until the format is frozen, and offered to the
 record for adoption.
@@ -972,7 +972,7 @@ preserved? Are single floats ever widened? How do the rules interact with the
 architecture record's deterministic floating-point mode, and with
 implementations other than SBCL, which read every NaN alike?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D13:
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-D13:
 floats written as their bits, singles never widened, negative zero and
 infinities kept, one canonical quiet NaN for each width, any other NaN refused.
 
@@ -983,7 +983,7 @@ agreed between peers, and how is a symbol descriptor presented to code that
 receives one? Seed weighs keywords only, registered packages, and descriptors
 for its own forms (SEED-O112).
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D5:
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-D5:
 each endpoint keeps a registry; external symbols of registered packages
 resolve, and all other symbols cross as descriptors that are never interned.
 
@@ -1000,7 +1000,7 @@ written so that the move to recursive manifests is local, or wait for release
 0.3.0 and be built on them directly. SpecOps's recursion design waits on the
 answer (SPECOPS-O65).
 
-**Resolution:** 2026-12-16 — Answered by VOX-DRAFT-foundation-D1: the in-image
+**Resolution:** 2026-12-16 — Answered by VOX-D1: the in-image
 stage comes first, and the codec is built directly on SpecOps's recursive
 manifests at release 0.3.0, with no walker.
 
@@ -1057,7 +1057,7 @@ may be patched, which fixed widths allow; a frame on a stream suits LEB128.
 Should the word and the frame differ by carrier, with a word of fixed width in
 queues and LEB128 on streams, or take one form everywhere (SPECOPS-O63)?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D14:
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-D14:
 one fixed-width word layout on every carrier; frames with LEB128 lengths on
 streams; LEB128 throughout Datum payloads.
 
@@ -1069,7 +1069,7 @@ decoder or by an option of SpecOps's manifest layer that every canonical format
 would use (SPECOPS-O62, SPECOPS-O66, SPECOPS-O67). Which does Vox need from the
 layer before its decoder is trusted?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D15:
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-D15:
 Vox asks SpecOps to settle SPECOPS-O62 and SPECOPS-O67 in the layer, and checks
 values, NaNs, symbols, and tags in its own conversion pass.
 
@@ -1094,7 +1094,7 @@ the wait and a peer that must understand restarts (SEED-O108). Which do Vox's
 completions follow, and if both, which failures take which?
 
 **Resolution:** 2026-12-16 — Answered for the first carrier by
-VOX-DRAFT-foundation-D8: failures cross as data, and the caller's side signals
+VOX-D8: failures cross as data, and the caller's side signals
 them with its own restarts; restarts held open by the failing endpoint may be
 added later.
 
@@ -1121,7 +1121,7 @@ Are intermediate completions, after the channel's program-controlled
 interruption, and a chain held and resumed, after its suspend flag, worth
 defining? How do chains relate to graphs of dependent words (cited, O25)?
 
-**Resolution:** 2026-12-16 — Answered in part by VOX-DRAFT-foundation-D10: chains
+**Resolution:** 2026-12-16 — Answered in part by VOX-D10: chains
 are linear, and a word that fails or is cancelled skips the words chained after
 it. Intermediate completions, chains held and resumed, and graphs of dependent
 words remain open.
