@@ -5,11 +5,16 @@ genre:         Survey
 scope:         project
 project:       Vox
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-16
 provenance:
   assistant:   claude-opus-5-5
   session:     Psyche architecture discussion, Vox payload profiles and pre-hardware design; revised for the channel-program lineage, SpecOps's manifests, and Seed's interchange
 relates-to:
+  - VOX-DRAFT-foundation
   - SEED-0009
   - SEED-0023
   - SEED-0026
@@ -45,7 +50,7 @@ open-questions:
   - VOX-DRAFT-vox-O19
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
-    locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §7.7, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D37, D48; O20, O24, O25, O28, O32
+    locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §6.2, §7.7, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D37, D48; O20, O24, O25, O28, O32
     external: true
   - title:    The Psyche Operating System (name pending)
     locator:  ~/src/chat/PsycheOS.md, §4, §7.1, §7.12, §7.14, §8.3
@@ -127,7 +132,7 @@ the decisions to a Plan.
 **Psyche's I/O model needs its software reference.** The architecture record
 adopts IBM's channel architecture — CCWs as declarative descriptors of I/O,
 carried out by engines below the operating system — and renames them Vox words
-(cited, §2.3, D12). It stages Vox software-first: an abstract CLOS protocol,
+(cited, §2.3, §5). It stages Vox software-first: an abstract CLOS protocol,
 then queues within one process, then shared memory between processes with a
 binary word format, then a simulator of the Vox controller. It calls the binary
 format "the hardware specification" and its test suite "the hardware's golden
@@ -304,7 +309,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
   trusts it within the storage keys. A Vox word names exchange buffers by
   reference to regions its endpoints hold, and on Psyche by capabilities whose
   bounds and authority the controller checks on every transfer (cited, §4.2,
-  D14).
+  §6.2).
 - **Typed payloads.** A CCW moves bytes. A Vox word is itself a tagged object,
   and the values it carries inline are Datum, typed and canonical (see
   "Payload profiles").
@@ -552,9 +557,10 @@ values giving identical octets (SPECOPS-0016, "A walker over a node, today").
 SpecOps's order of work holds the resumption of its recursion design until it
 has decided its questions of derived counts and value-dependent widths, and
 until Vox's first encoder answers whether it uses the walker or waits for
-recursive manifests (SPECOPS-0013, SPECOPS-O65). Vox's choice there is
-therefore also a choice of when SpecOps builds recursion
-(VOX-DRAFT-vox-O5).
+recursive manifests (SPECOPS-0013, SPECOPS-O65). Vox's Foundation Plan has
+made that choice: the codec waits for release 0.3.0 and is built on recursive
+manifests, and SpecOps's remaining demonstrations come first
+(VOX-DRAFT-foundation-D1; VOX-DRAFT-vox-O5).
 
 **What a canonical, untrusted format needs.** A decoder of Vox reads hostile
 input and must accept only canonical forms. It should refuse an LEB128 integer
@@ -903,9 +909,10 @@ Table: Vox deployment modes.
 - **Shared memory is one host only,** and its failure modes — a peer that dies
   holding a buffer, a region that must grow, a peer that rewrites a buffer while
   it is read — need careful handling.
-- **Vox's schedule and SpecOps's are coupled.** The move of Datum's decoding onto
-  recursive manifests waits for SpecOps's release 0.3.0, which in turn waits
-  for Vox's choice (VOX-DRAFT-vox-O5).
+- **Vox's schedule and SpecOps's are coupled.** Vox's codec is built on
+  recursive manifests and so waits for SpecOps's release 0.3.0, after SpecOps's
+  remaining demonstrations (VOX-DRAFT-foundation-D1); until then Vox has its
+  in-image stage but no encoding.
 - **Interoperation with foreign systems** is not a goal of the first profiles,
   though Datum's small, fixed model is deliberately implementable outside Lisp.
 
@@ -953,6 +960,11 @@ does the numeric tower need, and which of the system-type subtypes the record
 reserves for Vox word descriptors and exchange-buffer tokens does the software
 format use?
 
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D12:
+one-byte codes laid out on the architecture record's nibbles, held in one
+table as format version 0 until the format is frozen, and offered to the
+record for adoption.
+
 ### VOX-DRAFT-vox-O2 — What are the canonical rules for floats?
 
 Are NaN payloads canonicalized to one NaN, or preserved? Is negative zero
@@ -960,12 +972,20 @@ preserved? Are single floats ever widened? How do the rules interact with the
 architecture record's deterministic floating-point mode, and with
 implementations other than SBCL, which read every NaN alike?
 
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D13:
+floats written as their bits, singles never widened, negative zero and
+infinities kept, one canonical quiet NaN for each width, any other NaN refused.
+
 ### VOX-DRAFT-vox-O3 — How are symbol packages registered?
 
 How does an endpoint declare which packages' symbols it resolves, how is that
 agreed between peers, and how is a symbol descriptor presented to code that
 receives one? Seed weighs keywords only, registered packages, and descriptors
 for its own forms (SEED-O112).
+
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D5:
+each endpoint keeps a registry; external symbols of registered packages
+resolve, and all other symbols cross as descriptors that are never interned.
 
 ### VOX-DRAFT-vox-O4 — How does the Instances profile version classes?
 
@@ -979,6 +999,10 @@ SPECOPS-0012). Vox's first codec could be a walker over one node's manifest,
 written so that the move to recursive manifests is local, or wait for release
 0.3.0 and be built on them directly. SpecOps's recursion design waits on the
 answer (SPECOPS-O65).
+
+**Resolution:** 2026-12-16 — Answered by VOX-DRAFT-foundation-D1: the in-image
+stage comes first, and the codec is built directly on SpecOps's recursive
+manifests at release 0.3.0, with no walker.
 
 ### VOX-DRAFT-vox-O6 — Should a later profile allow shared structure?
 
@@ -1033,6 +1057,10 @@ may be patched, which fixed widths allow; a frame on a stream suits LEB128.
 Should the word and the frame differ by carrier, with a word of fixed width in
 queues and LEB128 on streams, or take one form everywhere (SPECOPS-O63)?
 
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D14:
+one fixed-width word layout on every carrier; frames with LEB128 lengths on
+streams; LEB128 throughout Datum payloads.
+
 ### VOX-DRAFT-vox-O14 — Which checks of canonical form are Vox's, and which the manifest layer's?
 
 Refusing non-minimal LEB128, bounding an integer's value, and refusing a
@@ -1040,6 +1068,10 @@ fixed-width field cut short with one condition could each be done by Vox's
 decoder or by an option of SpecOps's manifest layer that every canonical format
 would use (SPECOPS-O62, SPECOPS-O66, SPECOPS-O67). Which does Vox need from the
 layer before its decoder is trusted?
+
+**Resolution:** 2026-12-16 — Answered provisionally by VOX-DRAFT-foundation-D15:
+Vox asks SpecOps to settle SPECOPS-O62 and SPECOPS-O67 in the layer, and checks
+values, NaNs, symbols, and tags in its own conversion pass.
 
 ### VOX-DRAFT-vox-O15 — How are references to objects in another image carried?
 
@@ -1060,6 +1092,11 @@ Impulse's answers cross; or the failing endpoint can hold its restarts open whil
 the caller chooses, as Swank's debugger does, at the cost of resources held for
 the wait and a peer that must understand restarts (SEED-O108). Which do Vox's
 completions follow, and if both, which failures take which?
+
+**Resolution:** 2026-12-16 — Answered for the first carrier by
+VOX-DRAFT-foundation-D8: failures cross as data, and the caller's side signals
+them with its own restarts; restarts held open by the failing endpoint may be
+added later.
 
 ### VOX-DRAFT-vox-O17 — Does a word carry its effect class?
 
@@ -1083,3 +1120,8 @@ fails, are the words after it skipped, and how does their completion report it?
 Are intermediate completions, after the channel's program-controlled
 interruption, and a chain held and resumed, after its suspend flag, worth
 defining? How do chains relate to graphs of dependent words (cited, O25)?
+
+**Resolution:** 2026-12-16 — Answered in part by VOX-DRAFT-foundation-D10: chains
+are linear, and a word that fails or is cancelled skips the words chained after
+it. Intermediate completions, chains held and resumed, and graphs of dependent
+words remain open.

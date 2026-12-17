@@ -5,7 +5,11 @@ genre:         Plan
 scope:         project
 project:       Vox
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-16
 provenance:
   assistant:   claude-opus-5-5
   session:     Vox Survey revision and the plan for Vox's first implementation work
