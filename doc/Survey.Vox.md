@@ -1,5 +1,5 @@
 ---
-id:            VOX-DRAFT-vox
+id:            VOX-0001
 title:         "Vox: Channel Programs and Data Exchange Between Lisp Images"
 genre:         Survey
 scope:         project
@@ -29,25 +29,25 @@ relates-to:
   - SPECOPS-0016
   - STACKS-DRAFT-stacks
 open-questions:
-  - VOX-DRAFT-vox-O1
-  - VOX-DRAFT-vox-O2
-  - VOX-DRAFT-vox-O3
-  - VOX-DRAFT-vox-O4
-  - VOX-DRAFT-vox-O5
-  - VOX-DRAFT-vox-O6
-  - VOX-DRAFT-vox-O7
-  - VOX-DRAFT-vox-O8
-  - VOX-DRAFT-vox-O9
-  - VOX-DRAFT-vox-O10
-  - VOX-DRAFT-vox-O11
-  - VOX-DRAFT-vox-O12
-  - VOX-DRAFT-vox-O13
-  - VOX-DRAFT-vox-O14
-  - VOX-DRAFT-vox-O15
-  - VOX-DRAFT-vox-O16
-  - VOX-DRAFT-vox-O17
-  - VOX-DRAFT-vox-O18
-  - VOX-DRAFT-vox-O19
+  - VOX-O1
+  - VOX-O2
+  - VOX-O3
+  - VOX-O4
+  - VOX-O5
+  - VOX-O6
+  - VOX-O7
+  - VOX-O8
+  - VOX-O9
+  - VOX-O10
+  - VOX-O11
+  - VOX-O12
+  - VOX-O13
+  - VOX-O14
+  - VOX-O15
+  - VOX-O16
+  - VOX-O17
+  - VOX-O18
+  - VOX-O19
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
     locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §6.2, §7.7, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D37, D48; O20, O24, O25, O28, O32
@@ -270,7 +270,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
 | Command chaining | Chained words, run in order without a return to the submitter (cited, §5, "command chaining") |
 | Transfer in channel | None proposed; graphs of dependent words in its place (cited, O25) |
 | Program-controlled interruption | An intermediate completion, reporting progress through a chain |
-| Suspend and RESUME SUBCHANNEL | A chain held at a word and resumed (VOX-DRAFT-vox-O19) |
+| Suspend and RESUME SUBCHANNEL | A chain held at a word and resumed (VOX-O19) |
 | The ORB and START SUBCHANNEL | Submission: a word placed on a carrier's submission queue |
 | SCSW status | A completion's status |
 | Sense data, read after a unit check | A completion's error detail, carried as a Datum payload |
@@ -329,10 +329,10 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
 - **A word with fixed fields.** A CCW is a fixed record, read by the channel
   without parsing a length first. A word in a queue in shared memory is read in
   place, and may be updated in place; fixed fields suit it, where LEB128 suits a
-  stream (VOX-DRAFT-vox-O13, SPECOPS-O63).
+  stream (VOX-O13, SPECOPS-O63).
 - **Defined chaining.** What a chain is, how the failure of one word affects the
   words after it, and whether chains may be held and resumed, are to be settled
-  (VOX-DRAFT-vox-O19).
+  (VOX-O19).
 - **Status apart from detail.** A completion's status is small and fixed, as an
   SCSW's is; its detail, like sense data, is a payload read only when the
   status calls for it.
@@ -427,7 +427,7 @@ reconstructing an object runs initialization methods, and letting a sender
 choose which methods run on the receiver is the structure of the
 insecure-deserialization flaws of Java serialization and Python pickle. Two
 images rarely agree exactly on a class's definition, so the profile also needs
-an explicit versioning rule (VOX-DRAFT-vox-O4). Seed's usual case is to send
+an explicit versioning rule (VOX-O4). Seed's usual case is to send
 `fx` and `dx` forms as Datum and rebuild on arrival; manifestation instances
 would cross under this profile only when that is justified (SEED-O17).
 
@@ -437,7 +437,7 @@ is never garbage-collected, is the cautionary precedent. Impulse resolves this
 with keyword-only symbols, down-converting others on send (ORIGIN-D31). Vox's
 Datum extends that only slightly: keywords and symbols of registered packages
 resolve; any other symbol arrives as an explicit descriptor of package name and
-symbol name, never interned automatically (VOX-DRAFT-vox-O3). Seed's forms
+symbol name, never interned automatically (VOX-O3). Seed's forms
 carry keywords for most of their vocabulary but, in places, symbols of other
 packages, such as the Classic class a lens describes; Seed's Survey weighs
 keywords only, registered packages, and descriptors for what it sends
@@ -455,12 +455,12 @@ specifies (cited, §5):
   "exchange-buffer tokens" (cited, §3.2). Vox's type codes are drawn from the
   universal part of that vocabulary, so the software format speaks the
   hardware's language. The record fixes the structure, not the byte values, so
-  the assignment of codes is open (VOX-DRAFT-vox-O1).
+  the assignment of codes is open (VOX-O1).
 - **Lengths and integers use LEB128,** which SpecOps already supports as a
   field type, written in its shortest form.
 - **Floats are bit-exact.** Single and double floats are written as their IEEE
   bits, which SpecOps also supports, with a rule for NaN payloads and negative
-  zero (VOX-DRAFT-vox-O2). The architecture record notes that RISC-V
+  zero (VOX-O2). The architecture record notes that RISC-V
   canonicalizes NaNs while ARM propagates their payloads, and offers a
   deterministic floating-point mode for work split between the planes (cited,
   §3.8).
@@ -487,9 +487,9 @@ record uses one serialization format for structured storage and for transfer
 between images (cited, §9). A signature over bytes holds only while every
 later reader produces and accepts the same bytes, so a type code or a
 canonical rule, once data has been written under it, cannot change without a
-new version of the format (VOX-DRAFT-vox-O18).
+new version of the format (VOX-O18).
 
-Table: Provisional value kinds to receive type codes. Code values are not yet assigned (VOX-DRAFT-vox-O1).
+Table: Provisional value kinds to receive type codes. Code values are not yet assigned (VOX-O1).
 
 | Kind | Psyche tag family | Profile |
 |---|---|---|
@@ -520,7 +520,7 @@ repository (SPECOPS-O61). What the probes found:
   its body is read or allocated (SPECOPS-D144).
 - **Field widths are a question of the carrier.** LEB128 suits a stream; a
   word read and patched in place in a queue needs fixed widths, which SpecOps's
-  patches require (SPECOPS-O63, VOX-DRAFT-vox-O13).
+  patches require (SPECOPS-O63, VOX-O13).
 - **An array's element count cannot be declared.** It is the product of the
   dimensions, which no count the layer reads can give; a header either carries
   the count redundantly, for the reader to check, or leaves it to Lisp
@@ -560,7 +560,7 @@ until Vox's first encoder answers whether it uses the walker or waits for
 recursive manifests (SPECOPS-0013, SPECOPS-O65). Vox's Foundation Plan has
 made that choice: the codec waits for release 0.3.0 and is built on recursive
 manifests, and SpecOps's remaining demonstrations come first
-(VOX-DRAFT-foundation-D1; VOX-DRAFT-vox-O5).
+(VOX-DRAFT-foundation-D1; VOX-O5).
 
 **What a canonical, untrusted format needs.** A decoder of Vox reads hostile
 input and must accept only canonical forms. It should refuse an LEB128 integer
@@ -573,7 +573,7 @@ to report: SpecOps's Survey of Vox's structures records it for release 0.2.8,
 with the questions it opens in SpecOps (SPECOPS-0016, "What the layer offers
 Vox, and what it leaves" and "Security Considerations"; SPECOPS-O62,
 SPECOPS-O66, SPECOPS-O67). Where the work falls between Vox's decoder and the
-layer is open (VOX-DRAFT-vox-O14).
+layer is open (VOX-O14).
 
 ## Vox and Impulse
 
@@ -595,7 +595,7 @@ depend on Vox's carriers.
   addition, not a model change," in the architecture record's phrase (cited,
   §13).
 - Whether Vox's encoder replaces Impulse's printed codec on the wire, or the two
-  coexist, is open (VOX-DRAFT-vox-O10).
+  coexist, is open (VOX-O10).
 
 ## Vox and Seed
 
@@ -610,12 +610,12 @@ Images: Vox"):
    change their input destructively (SEED-0009, "Copy semantics within one
    image").
 2. **Datum, for plists and forms.**
-3. **Symbols of registered packages** (SEED-O112; VOX-DRAFT-vox-O3).
+3. **Symbols of registered packages** (SEED-O112; VOX-O3).
 4. **Completions as conditions,** with the question of whose restarts they are
-   (SEED-O108; VOX-DRAFT-vox-O16).
+   (SEED-O108; VOX-O16).
 5. **Arrays, for charts,** when a chart's data first crosses between images.
 6. **Instances, if ever,** for manifestations or Classic's objects, through
-   registered decoders (SEED-O17; VOX-DRAFT-vox-O4).
+   registered decoders (SEED-O17; VOX-O4).
 
 Seed's branches meet Vox at the directions their Survey names (SEED-0009,
 "Interlinks via Vox"):
@@ -638,12 +638,12 @@ Seed's branches meet Vox at the directions their Survey names (SEED-0009,
 SEED-O15 names what remains for `grow` across images, and each part maps onto
 Vox. Serialization is the payload profiles. Error handling is the completion
 and its conditions (see "Completions"). Timeouts are a property of awaiting a
-completion. Authentication belongs to the carrier (VOX-DRAFT-vox-O9).
+completion. Authentication belongs to the carrier (VOX-O9).
 Vocabulary versioning is the version of what a payload carries, apart from the
-format's own (VOX-DRAFT-vox-O18). Session identity across images — which
+format's own (VOX-O18). Session identity across images — which
 session a remote call belongs to, and how long that holds — is a reference to
 something that stays in another image, and joins the question of how such
-references are carried (VOX-DRAFT-vox-O15).
+references are carried (VOX-O15).
 
 **A format, not a vocabulary.** Seed's Survey draws Impulse's distinction
 between what values may cross and what they mean. A branch's vocabulary is the
@@ -666,12 +666,12 @@ with Vox:
 
 - **References to objects in another image** — a record being edited, an object
   being inspected — need a form and a lifetime, and may be a profile of their
-  own (SEED-O107; VOX-DRAFT-vox-O15).
+  own (SEED-O107; VOX-O15).
 - **Effect classes** — safe, idempotent, or effecting, after Origin's ladder —
   decide which calls a caller may retry and a log may replay (SEED-O109;
-  VOX-DRAFT-vox-O17).
+  VOX-O17).
 - **Versions** — of a format, apart from the version of what it carries
-  (SEED-O111; VOX-DRAFT-vox-O18).
+  (SEED-O111; VOX-O18).
 - **Bounds** — on a request's size and depth at each boundary (SEED-O116),
   which Vox sets for Datum.
 - **Axes as Datum.** If the refactored manifestation keeps only declared data
@@ -699,7 +699,7 @@ The architecture record's staged path (cited, §11) gives the order of carriers:
    the bridge to the FPGA controller.
 
 The order of the first carriers is settled as above; how a shared region is
-named, sized, and grown is open (VOX-DRAFT-vox-O8). Two rules of the
+named, sized, and grown is open (VOX-O8). Two rules of the
 architecture record's grid executive bear on the shared-memory carrier: the
 shape, element type, sizes, and offsets of the data travel in the word, never
 in the buffer, and on submission the sender's write access to a buffer is
@@ -709,7 +709,7 @@ system's plans realize capabilities between processes as file descriptors
 opened with reduced rights and passed over Unix-domain sockets, and between
 hosts as attenuable tokens (cited, PsycheOS §7.14) — the natural ways to grant
 a peer a shared region, and to authenticate a socket carrier
-(VOX-DRAFT-vox-O8, VOX-DRAFT-vox-O9).
+(VOX-O8, VOX-O9).
 
 ## Completions
 
@@ -725,7 +725,7 @@ failures reach the condition system with no further code. Whose restarts they
 are is a choice: the caller's own, offered on a failure that crossed as data,
 as Impulse's answers cross (ORIGIN-D24); or the failing image's, held open
 while the caller chooses, as Swank's debugger holds them (SEED-O108;
-VOX-DRAFT-vox-O16). On Psyche, a completion still in flight when the
+VOX-O16). On Psyche, a completion still in flight when the
 controller's state is lost resolves to a "lost on resume" error with a
 `resubmit` restart (cited, §5); before Psyche, a peer that restarts loses its
 in-flight words in the same way. The architecture record's candidate `FUTURE`
@@ -734,7 +734,7 @@ only where its value is needed (cited, O24); the software completion object is
 the design that type would implement. Intermediate completions, after the
 channel's program-controlled interruption, and a word naming another word's
 completion as an input — the controller-sequenced dependencies of the record
-(cited, O25) — are later extensions (VOX-DRAFT-vox-O19).
+(cited, O25) — are later extensions (VOX-O19).
 
 ## Security Considerations
 
@@ -742,7 +742,7 @@ completion as an input — the controller-sequenced dependencies of the record
   untrusted carrier, authenticating everything that crosses it (cited, D37).
   Shared memory on one host is protected by the operating system's permissions
   on the region; sockets between hosts need authentication and, off the host,
-  encryption (VOX-DRAFT-vox-O9).
+  encryption (VOX-O9).
 - **Nothing is evaluated.** Decoding constructs only the values the profile
   allows; the printed view is read with evaluation disabled.
 - **Everything is bounded.** Frames, payload depth, lengths, element counts, and
@@ -754,7 +754,7 @@ completion as an input — the controller-sequenced dependencies of the record
   a replay check over bytes can be evaded by re-encoding, and two decoders may
   disagree about which form is valid (SPECOPS-0016, "Security
   Considerations"). Vox's decoder should therefore refuse every form but the
-  canonical one (VOX-DRAFT-vox-O14).
+  canonical one (VOX-O14).
 - **A decoder should never continue past a failed check.** The manifest layer's
   `continue` and `use-value` restarts, and its `(:check nil)` option, have no
   place in a decoder of what a carrier delivers; nor does code compiled at
@@ -764,7 +764,7 @@ completion as an input — the controller-sequenced dependencies of the record
   from a region a peer can write may change between a check and its use. A
   decoder of shared memory should copy a frame before decoding it, or the
   carrier should guarantee that a submitted entry is not written until its
-  completion (cited, §7.7, rule 3; VOX-DRAFT-vox-O8).
+  completion (cited, §7.7, rule 3; VOX-O8).
 - **Names should select code only through tables.** A word's operation should
   be resolved through a table the serving endpoint keeps, never by finding a
   function or loading a system named in a payload, which Seed's Survey
@@ -849,7 +849,7 @@ Table: Vox deployment modes.
 - **Protocol Buffers, Cap'n Proto, and FlatBuffers** — schema-driven encodings;
   Cap'n Proto and FlatBuffers lay data out for reading in place, without
   decoding, which bears on the alignment of array blocks in shared memory
-  (VOX-DRAFT-vox-O12). Protocol Buffers' and Cap'n Proto's readers bound the
+  (VOX-O12). Protocol Buffers' and Cap'n Proto's readers bound the
   depth of nesting, and Cap'n Proto the total data traversed, as SpecOps's
   recursive manifests are to (SPECOPS-0010).
 - **Transit, Fressian, and EDN** — Clojure's language-native interchange, with
@@ -885,7 +885,7 @@ Table: Vox deployment modes.
   an earlier call, before it resolves, as its target or argument, so that a
   chain of dependent calls costs one round trip; the idea descends from the E
   language (cited, Cap'n Proto RPC). Prior art for words that name other
-  words' completions (VOX-DRAFT-vox-O19; cited, O25).
+  words' completions (VOX-O19; cited, O25).
 
 ## Honest Limits
 
@@ -951,7 +951,7 @@ Table: Vox deployment modes.
 
 ## Open Questions
 
-### VOX-DRAFT-vox-O1 — How are type codes assigned?
+### VOX-O1 — How are type codes assigned?
 
 The architecture record structures the 8-bit tag by its upper nibble but assigns
 no byte values. Should Vox assign them now, provisionally, and the architecture
@@ -965,7 +965,7 @@ one-byte codes laid out on the architecture record's nibbles, held in one
 table as format version 0 until the format is frozen, and offered to the
 record for adoption.
 
-### VOX-DRAFT-vox-O2 — What are the canonical rules for floats?
+### VOX-O2 — What are the canonical rules for floats?
 
 Are NaN payloads canonicalized to one NaN, or preserved? Is negative zero
 preserved? Are single floats ever widened? How do the rules interact with the
@@ -976,7 +976,7 @@ implementations other than SBCL, which read every NaN alike?
 floats written as their bits, singles never widened, negative zero and
 infinities kept, one canonical quiet NaN for each width, any other NaN refused.
 
-### VOX-DRAFT-vox-O3 — How are symbol packages registered?
+### VOX-O3 — How are symbol packages registered?
 
 How does an endpoint declare which packages' symbols it resolves, how is that
 agreed between peers, and how is a symbol descriptor presented to code that
@@ -987,12 +987,12 @@ for its own forms (SEED-O112).
 each endpoint keeps a registry; external symbols of registered packages
 resolve, and all other symbols cross as descriptors that are never interned.
 
-### VOX-DRAFT-vox-O4 — How does the Instances profile version classes?
+### VOX-O4 — How does the Instances profile version classes?
 
 What does a class version identify, how does a decoder handle an instance written
 by an older or newer definition, and how are decoders registered and audited?
 
-### VOX-DRAFT-vox-O5 — When does Vox's Datum codec move onto SpecOps's recursive manifests?
+### VOX-O5 — When does Vox's Datum codec move onto SpecOps's recursive manifests?
 
 SpecOps has answered whether it should grow recursive manifests (SPECOPS-0010,
 SPECOPS-0012). Vox's first codec could be a walker over one node's manifest,
@@ -1004,19 +1004,19 @@ answer (SPECOPS-O65).
 stage comes first, and the codec is built directly on SpecOps's recursive
 manifests at release 0.3.0, with no walker.
 
-### VOX-DRAFT-vox-O6 — Should a later profile allow shared structure?
+### VOX-O6 — Should a later profile allow shared structure?
 
 Graphs with shared structure or cycles could be carried with labels, as the
 Lisp reader's `#n=` notation does. Is that worth a profile, and what bounds would
 keep it safe?
 
-### VOX-DRAFT-vox-O7 — What are the frame format and size limits?
+### VOX-O7 — What are the frame format and size limits?
 
 The frame header's fields, the maximum frame and payload sizes, how limits are
 negotiated between endpoints, and how a payload too large for a frame is carried
 — in an exchange buffer, or across several frames.
 
-### VOX-DRAFT-vox-O8 — How is the shared-memory carrier organized?
+### VOX-O8 — How is the shared-memory carrier organized?
 
 How a shared region is named, sized, permissioned, and grown — whether by file
 descriptors passed between processes; how queue pairs and exchange buffers are
@@ -1024,33 +1024,33 @@ laid out in it; how a submitted entry is protected from change until its
 completion; and how a peer that dies holding a buffer is detected and its
 buffers reclaimed.
 
-### VOX-DRAFT-vox-O9 — How are network carriers authenticated?
+### VOX-O9 — How are network carriers authenticated?
 
 Before Psyche hardware, which mechanism authenticates and encrypts socket
 carriers between hosts — TLS, a Noise-pattern handshake, reuse of Impulse's
 handshake, or attenuable tokens — and how does it map onto identities that the
 operating system's identity component will later supply?
 
-### VOX-DRAFT-vox-O10 — Does Vox replace Impulse's codec?
+### VOX-O10 — Does Vox replace Impulse's codec?
 
 Should Impulse adopt Vox's binary encoding on the wire, keeping its printed form
 for people, or should the printed codec remain Impulse's wire format with Vox as
 one carrier among others?
 
-### VOX-DRAFT-vox-O11 — What does a Vox word contain, and how is it versioned?
+### VOX-O11 — What does a Vox word contain, and how is it versioned?
 
 The fixed fields of a Vox word, after a CCW's — which operations the first
 version defines, which flags a word carries, how words name exchange buffers and
 completions — and how the word format is versioned as it grows toward the
 hardware's.
 
-### VOX-DRAFT-vox-O12 — How are array blocks aligned for use in place?
+### VOX-O12 — How are array blocks aligned for use in place?
 
 Should array blocks in shared memory be aligned so that a receiving image can use
 them in place, as specialized arrays, without copying? What does Common Lisp's
 array model permit, and what do implementations such as SBCL require?
 
-### VOX-DRAFT-vox-O13 — Are words and frames of fixed width, or LEB128?
+### VOX-O13 — Are words and frames of fixed width, or LEB128?
 
 A CCW is a fixed record. A word in a queue in shared memory is read in place and
 may be patched, which fixed widths allow; a frame on a stream suits LEB128.
@@ -1061,7 +1061,7 @@ queues and LEB128 on streams, or take one form everywhere (SPECOPS-O63)?
 one fixed-width word layout on every carrier; frames with LEB128 lengths on
 streams; LEB128 throughout Datum payloads.
 
-### VOX-DRAFT-vox-O14 — Which checks of canonical form are Vox's, and which the manifest layer's?
+### VOX-O14 — Which checks of canonical form are Vox's, and which the manifest layer's?
 
 Refusing non-minimal LEB128, bounding an integer's value, and refusing a
 fixed-width field cut short with one condition could each be done by Vox's
@@ -1073,7 +1073,7 @@ layer before its decoder is trusted?
 Vox asks SpecOps to settle SPECOPS-O62 and SPECOPS-O67 in the layer, and checks
 values, NaNs, symbols, and tags in its own conversion pass.
 
-### VOX-DRAFT-vox-O15 — How are references to objects in another image carried?
+### VOX-O15 — How are references to objects in another image carried?
 
 A reference to something that stays in another image needs a form, a scope, and
 a lifetime, and grants access to what it names (SEED-O107). Is a reference a
@@ -1085,7 +1085,7 @@ reference: a remote call to a branch belongs to a session held in another image
 serving image check that the submitter may act in it, and what happens to words
 naming a session that has ended?
 
-### VOX-DRAFT-vox-O16 — Who holds a failure's restarts?
+### VOX-O16 — Who holds a failure's restarts?
 
 A failure can cross as data, with the caller offering its own restarts, as
 Impulse's answers cross; or the failing endpoint can hold its restarts open while
@@ -1098,7 +1098,7 @@ VOX-DRAFT-foundation-D8: failures cross as data, and the caller's side signals
 them with its own restarts; restarts held open by the failing endpoint may be
 added later.
 
-### VOX-DRAFT-vox-O17 — Does a word carry its effect class?
+### VOX-O17 — Does a word carry its effect class?
 
 Origin's ladder of effects — safe, idempotent, effecting — decides which
 requests may be retried, replayed, or issued automatically (SEED-O109). Should a
@@ -1106,14 +1106,14 @@ word, or an operation in an endpoint's table, declare its class, so that a
 carrier may retry a word after a lost completion and a log may replay only what
 is safe to repeat?
 
-### VOX-DRAFT-vox-O18 — How are versions carried?
+### VOX-O18 — How are versions carried?
 
 A frame carries its format's version, apart from the version of the vocabulary
 in its payload (SEED-O111). Since signed and stored data depends on canonical
 bytes, what changes require a new version of the format, how does a reader
 treat a version it does not know, and how long must old versions be read?
 
-### VOX-DRAFT-vox-O19 — What does chaining mean?
+### VOX-O19 — What does chaining mean?
 
 Command chaining runs the next word when one ends. When one word of a chain
 fails, are the words after it skipped, and how does their completion report it?
