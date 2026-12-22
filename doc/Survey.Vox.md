@@ -53,7 +53,7 @@ cites:
     locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §6.2, §7.7, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D37, D48; O20, O24, O25, O28, O32
     external: true
   - title:    The Psyche Operating System (name pending)
-    locator:  ~/src/chat/PsycheOS.md, §4, §7.1, §7.12, §7.14, §8.3
+    locator:  ~/src/chat/PsycheOS.md, §4, §7.1, §7.3, §7.12, §7.14, §8.3
     external: true
   - title:    "Strategic Positioning: Psyche in the Computing Ecosystem"
     locator:  ~/src/chat/PsycheStrategy.md, §4.2, §10.5, §10.9
@@ -268,7 +268,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
 | Data address and count | A buffer reference: a region, an offset, and a length, naming an exchange buffer; later a capability (cited, §4.2) |
 | Data chaining | A word naming several buffer references |
 | Command chaining | Chained words, run in order without a return to the submitter (cited, §5, "command chaining") |
-| Transfer in channel | None proposed; graphs of dependent words in its place (cited, O25) |
+| Transfer in channel | None proposed; graphs of dependent words in its place (cited, §5) |
 | Program-controlled interruption | An intermediate completion, reporting progress through a chain |
 | Suspend and RESUME SUBCHANNEL | A chain held at a word and resumed (VOX-O19) |
 | The ORB and START SUBCHANNEL | Submission: a word placed on a carrier's submission queue |
@@ -319,7 +319,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
   at submission, and what it says can be validated before it runs.
 - **Untrusted carriers.** The channel is part of the machine. Vox's carriers are
   treated as untrusted, and everything crossing them is authenticated (cited,
-  D37; see "Security Considerations").
+  §7.7; see "Security Considerations").
 - **Failures reach the condition system.** An SCSW is bits for the program to
   decode. A Vox completion that fails becomes a Common Lisp condition with
   restarts (see "Completions").
@@ -383,7 +383,7 @@ name (cited, §5), and keeping them apart is the first design rule:
    these are flat, typeless pages handed between endpoints with ownership
    transferred; here they are regions of shared memory. They are never
    serialized: the data stays where it is, and the word says what to do with
-   it (cited, D27). This is how large arrays should move between images on one
+   it (cited, §8.7). This is how large arrays should move between images on one
    host.
 3. **Values carried inline** — the payload. This is the only part that needs a
    value encoding, and it is bounded by the payload profiles.
@@ -481,7 +481,7 @@ specifies (cited, §5):
 **Canonical bytes outlive their writers.** Several of the program's designs
 rest on Vox's canonical form beyond carrying a message. The operating system's
 Annals hash, sign, store, and transmit each claim "in the same bytes", in "the
-Vox canonical form" (cited, PsycheOS §8.3, O32); Strata's first catalogs may
+Vox canonical form" (cited, PsycheOS §8.3); Strata's first catalogs may
 hold their entries Vox-encoded (cited, PsycheOS §7.14); and the architecture
 record uses one serialization format for structured storage and for transfer
 between images (cited, §9). A signature over bytes holds only while every
@@ -730,16 +730,16 @@ controller's state is lost resolves to a "lost on resume" error with a
 `resubmit` restart (cited, §5); before Psyche, a peer that restarts loses its
 in-flight words in the same way. The architecture record's candidate `FUTURE`
 type would let a completion's result flow into ordinary code and be awaited
-only where its value is needed (cited, O24); the software completion object is
+only where its value is needed (cited, §3.2, §5); the software completion object is
 the design that type would implement. Intermediate completions, after the
 channel's program-controlled interruption, and a word naming another word's
 completion as an input — the controller-sequenced dependencies of the record
-(cited, O25) — are later extensions (VOX-O19).
+(cited, §5) — are later extensions (VOX-O19).
 
 ## Security Considerations
 
 - **Carriers are untrusted.** The architecture record treats every link as an
-  untrusted carrier, authenticating everything that crosses it (cited, D37).
+  untrusted carrier, authenticating everything that crosses it (cited, §7.7).
   Shared memory on one host is protected by the operating system's permissions
   on the region; sockets between hosts need authentication and, off the host,
   encryption (VOX-O9).
@@ -774,13 +774,13 @@ completion as an input — the controller-sequenced dependencies of the record
   registered decoders** (above).
 - **Traffic is policed by class.** On Psyche the Vox controller classifies
   traffic bound for the mesh and rate-limits each class, with protected
-  priority for control traffic (cited, D48). A software carrier serving many
+  priority for control traffic (cited, §7.7). A software carrier serving many
   peers needs the same separation, so that a flood of one kind of word cannot
   starve supervision.
 - **Control words are authenticated as such.** Changes of the system's defense
   posture are planned to travel as authenticated Vox words to every controller
-  in a subtree (cited, PsycheOS §7.12, O28), and message-level cryptography as
-  words (cited, O20); words that change policy carry authority of their own.
+  in a subtree (cited, PsycheOS §7.12), and message-level cryptography as
+  words (cited, §2.3; PsycheOS §7.3); words that change policy carry authority of their own.
 - **Capabilities later.** On Psyche v2 hardware, much inline copying gives way to
   capability references — granting read authority to an object rather than
   sending a copy (cited, §4.2) — and Vox words carry capabilities minted by the
@@ -885,7 +885,7 @@ Table: Vox deployment modes.
   an earlier call, before it resolves, as its target or argument, so that a
   chain of dependent calls costs one round trip; the idea descends from the E
   language (cited, Cap'n Proto RPC). Prior art for words that name other
-  words' completions (VOX-O19; cited, O25).
+  words' completions (VOX-O19; cited, §5).
 
 ## Honest Limits
 
@@ -960,7 +960,7 @@ does the numeric tower need, and which of the system-type subtypes the record
 reserves for Vox word descriptors and exchange-buffer tokens does the software
 format use?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-D12:
+**Resolution:** 2026-12-16 — resolved: answered provisionally by VOX-D12:
 one-byte codes laid out on the architecture record's nibbles, held in one
 table as format version 0 until the format is frozen, and offered to the
 record for adoption.
@@ -972,7 +972,7 @@ preserved? Are single floats ever widened? How do the rules interact with the
 architecture record's deterministic floating-point mode, and with
 implementations other than SBCL, which read every NaN alike?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-D13:
+**Resolution:** 2026-12-16 — resolved: answered provisionally by VOX-D13:
 floats written as their bits, singles never widened, negative zero and
 infinities kept, one canonical quiet NaN for each width, any other NaN refused.
 
@@ -983,7 +983,7 @@ agreed between peers, and how is a symbol descriptor presented to code that
 receives one? Seed weighs keywords only, registered packages, and descriptors
 for its own forms (SEED-O112).
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-D5:
+**Resolution:** 2026-12-16 — resolved: answered provisionally by VOX-D5:
 each endpoint keeps a registry; external symbols of registered packages
 resolve, and all other symbols cross as descriptors that are never interned.
 
@@ -1000,7 +1000,7 @@ written so that the move to recursive manifests is local, or wait for release
 0.3.0 and be built on them directly. SpecOps's recursion design waits on the
 answer (SPECOPS-O65).
 
-**Resolution:** 2026-12-16 — Answered by VOX-D1: the in-image
+**Resolution:** 2026-12-16 — resolved: answered by VOX-D1: the in-image
 stage comes first, and the codec is built directly on SpecOps's recursive
 manifests at release 0.3.0, with no walker.
 
@@ -1057,7 +1057,7 @@ may be patched, which fixed widths allow; a frame on a stream suits LEB128.
 Should the word and the frame differ by carrier, with a word of fixed width in
 queues and LEB128 on streams, or take one form everywhere (SPECOPS-O63)?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-D14:
+**Resolution:** 2026-12-16 — resolved: answered provisionally by VOX-D14:
 one fixed-width word layout on every carrier; frames with LEB128 lengths on
 streams; LEB128 throughout Datum payloads.
 
@@ -1069,7 +1069,7 @@ decoder or by an option of SpecOps's manifest layer that every canonical format
 would use (SPECOPS-O62, SPECOPS-O66, SPECOPS-O67). Which does Vox need from the
 layer before its decoder is trusted?
 
-**Resolution:** 2026-12-16 — Answered provisionally by VOX-D15:
+**Resolution:** 2026-12-16 — resolved: answered provisionally by VOX-D15:
 Vox asks SpecOps to settle SPECOPS-O62 and SPECOPS-O67 in the layer, and checks
 values, NaNs, symbols, and tags in its own conversion pass.
 
@@ -1093,7 +1093,7 @@ the caller chooses, as Swank's debugger does, at the cost of resources held for
 the wait and a peer that must understand restarts (SEED-O108). Which do Vox's
 completions follow, and if both, which failures take which?
 
-**Resolution:** 2026-12-16 — Answered for the first carrier by
+**Resolution:** 2026-12-16 — resolved: answered for the first carrier by
 VOX-D8: failures cross as data, and the caller's side signals
 them with its own restarts; restarts held open by the failing endpoint may be
 added later.
@@ -1119,9 +1119,9 @@ Command chaining runs the next word when one ends. When one word of a chain
 fails, are the words after it skipped, and how does their completion report it?
 Are intermediate completions, after the channel's program-controlled
 interruption, and a chain held and resumed, after its suspend flag, worth
-defining? How do chains relate to graphs of dependent words (cited, O25)?
+defining? How do chains relate to graphs of dependent words (cited, §5)?
 
-**Resolution:** 2026-12-16 — Answered in part by VOX-D10: chains
+VOX-D10 answers this in part: chains
 are linear, and a word that fails or is cancelled skips the words chained after
 it. Intermediate completions, chains held and resumed, and graphs of dependent
 words remain open.

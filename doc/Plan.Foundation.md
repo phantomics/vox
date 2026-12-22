@@ -47,7 +47,7 @@ open-questions:
   - VOX-O24
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
-    locator:  ~/src/chat/PsycheArchitecture.md, §3.2, §3.8, §5, §11; O24, O25
+    locator:  ~/src/chat/PsycheArchitecture.md, §3.2, §3.8, §5, §11
     external: true
   - title:    Erlang/OTP efficiency guide
     locator:  erlang.org documentation, Efficiency Guide — processes (message passing copies terms between heaps) and binaries (reference-counted binaries over 64 bytes, shared between processes)
@@ -280,7 +280,7 @@ several words in flight must be able to test one without blocking, give up
 on one it no longer needs, and bound how long it waits, both for a place in a
 full queue and for an answer. The architecture record designs completions as
 futures, naming `vox-submit`, `vox-await`, `vox-resolved-p`, and `vox-cancel`
-(cited, §5, O24), and a software completion object is the design the
+(cited, §3.2, §5), and a software completion object is the design the
 candidate `FUTURE` type would implement.
 **Decision:** `vox-submit` takes a word, or a chain of words, and an optional
 timeout, and returns its completions as soon as the words are queued; if no
@@ -360,7 +360,7 @@ flag, submitted together and carried out in order on one worker, with no
 return to the submitter between them. If a word fails or is cancelled, every
 word chained after it completes with the status `:skipped`, naming the word
 that ended the chain. Intermediate completions, chains held and resumed, and
-graphs of dependent words (cited, O25) are later work. This answers
+graphs of dependent words (cited, §5) are later work. This answers
 VOX-O19 in part.
 **Alternatives:** Continuing past a failed word (not taken: a chain's later
 steps usually depend on its earlier ones, as Seed's effects do); chains left
