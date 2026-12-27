@@ -130,10 +130,9 @@ The short answer the three critics share: keep the channel idea — inspectable
 descriptors of work, carried out by another engine, batched where useful, with
 precise outcomes — but do not infer from it transactions, location
 transparency, enforceable protection, or a portable value model, which the
-channel analogy does not itself supply.
-The model designs what work is far more carefully than what happens when work
-half-happens, waits on other work, is abandoned, or is read by another
-implementation.
+channel analogy does not itself supply. The model designs what work is far more
+carefully than what happens when work half-happens, waits on other work, is
+abandoned, or is read by another implementation.
 
 ## Method
 
@@ -532,17 +531,16 @@ still owes".
 **Seed:** Write a request state machine before freezing the common interface:
 local enqueue, known rejection, acknowledged acceptance, terminal result, and
 outcome unknown, with a status for the last distinct from `:failed`. Where a
-service promises deduplication, including across its own restart, make a
-word's identifier the key, scoped to a client and a logical operation, with a
-stated retention window, and make the record of execution consistent with the
-effect; do not require every service to promise it (critique 1). Decide the
-carrier's delivery semantics together with effect classes, not apart from
-them (critique 2). Offer `retry-submission` only for operations declared safe
-or idempotent, and otherwise a restart that asks the serving endpoint what
-became of the word (critique 3). Add a carrier that
-injects faults — drop, delay, duplicate, reorder, peer death, loss before
-admission and after effect but before reply — to the conformance suite before
-the interfaces are frozen.
+service promises deduplication, including across its own restart, make a word's
+identifier the key, scoped to a client and a logical operation, with a stated
+retention window, and make the record of execution consistent with the effect;
+do not require every service to promise it (critique 1). Decide the carrier's
+delivery semantics together with effect classes, not apart from them (critique
+2). Offer `retry-submission` only for operations declared safe or idempotent,
+and otherwise a restart that asks the serving endpoint what became of the word
+(critique 3). Add a carrier that injects faults — drop, delay, duplicate,
+reorder, peer death, loss before admission and after effect but before reply —
+to the conformance suite before the interfaces are frozen.
 
 ### VOX-DRAFT-critique-model-O3 — The default carrier deadlocks on the nested calls its first consumer makes, the test mode hides it, and nothing bounds a handler's time
 
@@ -868,16 +866,15 @@ a stored claim. Verifying such a claim against its original bytes "need not
 require re-encoding today's Lisp object, and should not rely on being able to
 do so" (critique 1): the object a receiver materializes today depends on its
 implementation and its registry (VOX-DRAFT-critique-model-O5,
-VOX-DRAFT-critique-model-O10), so the original bytes, not a reconstruction,
-are what a signature binds. This does not conflict with critique 3's check of
+VOX-DRAFT-critique-model-O10), so the original bytes, not a reconstruction, are
+what a signature binds. This does not conflict with critique 3's check of
 canonical form by re-encoding (VOX-DRAFT-critique-model-O13): that check
 re-encodes the wire value a decoder has just read, within one implementation,
 to compare octets; it is not a test of how a later receiver materializes the
-value, and should not be used as one. What Vox removes
-is real but narrower than claimed: redundant value codecs, lossy numbers,
-strings standing in for symbols, and escaping designed per format — not
-per-vocabulary validation, evolution, or the bindings foreign clients need
-(C1).
+value, and should not be used as one. What Vox removes is real but narrower
+than claimed: redundant value codecs, lossy numbers, strings standing in for
+symbols, and escaping designed per format — not per-vocabulary validation,
+evolution, or the bindings foreign clients need (C1).
 
 **Evidence:** VOX-0002, "A sketch of use", and the experiment in Method
 (`destructuring-bind`); VOX-D3; VOX-O18; VOX-0001, "Vox and Seed" and "Honest
@@ -1166,11 +1163,10 @@ overlong, surrogate, and truncated input today, but that is a dependency's
 behaviour, not a rule of the format: VOX-0001's checklist for a canonical
 decoder and VOX-D15 never mention the string encoding, and SpecOps's probes
 left Babel's handling of malformed input untested. As critique 2 puts it, the
-canonical rules are written only where disagreement has already been
-recorded: the targets refuse non-minimal LEB128, which SPECOPS-0016
-demonstrated ("0 as `#x80 #x00` reads as 0, as `#x00` does"), yet overlong
-UTF-8 is the same flaw, two encodings for one value, and no rule names it. The
-same seam shows at other
+canonical rules are written only where disagreement has already been recorded:
+the targets refuse non-minimal LEB128, which SPECOPS-0016 demonstrated ("0 as
+`#x80 #x00` reads as 0, as `#x00` does"), yet overlong UTF-8 is the same flaw,
+two encodings for one value, and no rule names it. The same seam shows at other
 edges. VOX-D3 copies a NaN with whatever payload it holds, which VOX-D13
 rewrites to one canonical NaN on the wire, so the in-image carrier and the
 codec deliver different values. VOX-D15's list omits rationals, which must
@@ -1281,17 +1277,17 @@ It came from path management — a device reachable over "as many as eight
 different channel paths", the subsystem choosing an available one and managing
 "any busy conditions" — from dynamic reconnection, by which a device reconnects
 to any available path "to continue execution of a chain of commands", from path
-recovery, and from dedicated processors. A Vox
-carrier is one queue pair between two endpoints, with no second path, no
-failover, and no recovery. The Honest Limits name isolation and performance as
-what the software Vox loses, but not availability, the property the steward
-chose the model for. Of what is kept, device independence is the one thing the
-Survey admits the channel interface "never had across device types", and an
-operation named by a keyword and resolved through the server's table is a
-remote procedure call. The lineage therefore supplies vocabulary — chains,
-status apart from sense data, program-controlled interruptions, suspend and
-resume — while the problems the software Vox will meet are those of remote
-procedure call (VOX-DRAFT-critique-model-O1, VOX-DRAFT-critique-model-O2,
+recovery, and from dedicated processors. A Vox carrier is one queue pair
+between two endpoints, with no second path, no failover, and no recovery. The
+Honest Limits name isolation and performance as what the software Vox loses,
+but not availability, the property the steward chose the model for. Of what is
+kept, device independence is the one thing the Survey admits the channel
+interface "never had across device types", and an operation named by a keyword
+and resolved through the server's table is a remote procedure call. The lineage
+therefore supplies vocabulary — chains, status apart from sense data,
+program-controlled interruptions, suspend and resume — while the problems the
+software Vox will meet are those of remote procedure call
+(VOX-DRAFT-critique-model-O1, VOX-DRAFT-critique-model-O2,
 VOX-DRAFT-critique-model-O3), whose literature VOX-0001's Prior Art does not
 weigh: not the Note on Distributed Computing, not CORBA — which the
 architecture record itself names as the precedent for typed transport in
@@ -1301,11 +1297,11 @@ type-ignorant hardware" (§1.2), a description of the software Vox before Psyche
 
 **Evidence:** *z/Architecture Principles of Operation*, chapter 1 (path
 management and busy conditions; dynamic reconnection; "as many as eight
-different channel paths"); *The Psyche
-Architecture*, §1.2 and §8.8 (Z's "path groups, alternate pathing, sysplex
-failure isolation", of which "Psyche would need analogs"); VOX-0001, "What Vox
-keeps", "Where Vox departs", "Honest Limits", and "Prior Art"; VOX-D6 and
-VOX-D9; *A Note on Distributed Computing*; *gRPC: Deadlines*.
+different channel paths"); *The Psyche Architecture*, §1.2 and §8.8 (Z's "path
+groups, alternate pathing, sysplex failure isolation", of which "Psyche would
+need analogs"); VOX-0001, "What Vox keeps", "Where Vox departs", "Honest
+Limits", and "Prior Art"; VOX-D6 and VOX-D9; *A Note on Distributed Computing*;
+*gRPC: Deadlines*.
 
 **Severity:** medium
 
@@ -1648,13 +1644,12 @@ matters most.
   VOX-DRAFT-critique-model-O6, VOX-DRAFT-critique-model-O10 to
   VOX-DRAFT-critique-model-O14).
 - A threat model of the shared-memory carrier, written before its Plan
-  (critique 3), and a carrier Plan comparing
-  copied sockets, cooperative and protected shared memory, and a ring-native
-  binding on the same logical words, measuring small-call tail latency, CPU
-  and allocation per request, bulk throughput, copies, and time to recover or
-  reclaim after a peer exits, with control latency reported while the data
-  path is busy (critique 1)
-  (VOX-DRAFT-critique-model-O4, VOX-DRAFT-critique-model-O12,
+  (critique 3), and a carrier Plan comparing copied sockets, cooperative and
+  protected shared memory, and a ring-native binding on the same logical words,
+  measuring small-call tail latency, CPU and allocation per request, bulk
+  throughput, copies, and time to recover or reclaim after a peer exits, with
+  control latency reported while the data path is busy (critique 1;
+  VOX-DRAFT-critique-model-O4, VOX-DRAFT-critique-model-O12,
   VOX-DRAFT-critique-model-O17).
 - Remote procedure call and actor systems added to VOX-0001's Prior Art, and
   Arrow and RFC 8746 to the Arrays Plan's (VOX-DRAFT-critique-model-O16,
@@ -1745,30 +1740,29 @@ exam for Vox on commodity machines (§10.9) would be stronger framed as
 eliminating bespoke value conversion between compatible endpoints, not
 vocabulary or version boundaries.
 
-**Not examined.** The critics separate what they did not measure, validate,
-or review from what their findings analyse. Nothing was measured, since no
+**Not examined.** The critics separate what they did not measure, validate, or
+review from what their findings analyse. Nothing was measured, since no
 implementation exists and even the probes' encodings are unmeasured
 (SPECOPS-0016), so no carrier is ranked by performance (critiques 1 and 2;
-critique 3 holds cost as a seed, above).
-Nothing was validated on hardware: not IBM Z, the FPGA, or the full capability
-system (critique 1), nor the feasibility of the Psyche hardware and its Vox
-controller (critique 3); no hardware advantage is claimed. No code was
-audited: no implementation (critique 1); SpecOps's manifest layer and
-recursion design only through their documents, probes, and SPECOPS-0016
-(critiques 2 and 3); neither Seed's code (critique 2) nor Origin's Impulse
-code (critique 3). Left outside as policy or scope: the Instances profile and
-its versioning; references to objects in another image (VOX-O15); the Impulse
-carrier beyond VOX-DRAFT-critique-model-O17 and VOX-O10; the socket carrier's
-authentication and cryptography (VOX-O9), where there is not yet a mechanism
-to attack; the choice of a handshake and the design of a distributed
-transaction protocol (critique 1); the versioning of vocabularies and formats
-(VOX-O18) beyond VOX-DRAFT-critique-model-O8 and VOX-DRAFT-critique-model-O10
-(critique 3); the strategy documents' market claims, which no document in
-this corpus could falsify (critique 2); the architecture record's model, which
-the commission made context, not a target; and the targets' conformance to
-Compass, which is `compass-review`'s work. The critics found no fault in the
-targets outside the model beyond three `ref/short-record` warnings then known,
-since fixed.
+critique 3 holds cost as a seed, above). Nothing was validated on hardware: not
+IBM Z, the FPGA, or the full capability system (critique 1), nor the
+feasibility of the Psyche hardware and its Vox controller (critique 3); no
+hardware advantage is claimed. No code was audited: no implementation (critique
+1); SpecOps's manifest layer and recursion design only through their documents,
+probes, and SPECOPS-0016 (critiques 2 and 3); neither Seed's code (critique 2)
+nor Origin's Impulse code (critique 3). Left outside as policy or scope: the
+Instances profile and its versioning; references to objects in another image
+(VOX-O15); the Impulse carrier beyond VOX-DRAFT-critique-model-O17 and VOX-O10;
+the socket carrier's authentication and cryptography (VOX-O9), where there is
+not yet a mechanism to attack; the choice of a handshake and the design of a
+distributed transaction protocol (critique 1); the versioning of vocabularies
+and formats (VOX-O18) beyond VOX-DRAFT-critique-model-O8 and
+VOX-DRAFT-critique-model-O10 (critique 3); the strategy documents' market
+claims, which no document in this corpus could falsify (critique 2); the
+architecture record's model, which the commission made context, not a target;
+and the targets' conformance to Compass, which is `compass-review`'s work. The
+critics found no fault in the targets outside the model beyond three
+`ref/short-record` warnings then known, since fixed.
 
 ## Appendix — Source Map
 
