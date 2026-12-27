@@ -1332,6 +1332,9 @@ word, or an operation in an endpoint's table, declare its class, so that a
 carrier may retry a word after a lost completion and a log may replay only what
 is safe to repeat?
 
+**Resolution:** 2026-12-27 — resolved: VOX-DRAFT-foundation-D18 has operations
+declare their effect class.
+
 ### VOX-O18 — How are versions carried?
 
 A frame carries its format's version, apart from the version of the vocabulary

@@ -1127,11 +1127,18 @@ itself signal an error, or loop, while the failure detail is being built. If
 messages are disclosed, should the endpoint print them under a handler that
 falls back to the class name, and within a bound on the message's length?
 
+**Resolution:** 2026-12-27 — resolved: VOX-D8 makes stable public failure
+codes the default, with class names and messages kept local unless the
+endpoint discloses them.
+
 ### VOX-O23 — What does a full submission queue do?
 
 `vox-submit` waits when the queue is full (VOX-D9). Should it
 instead fail at once, or should the queue grow? The shared-memory carrier's
 queues are fixed in size, and the answer should be the same for every carrier.
+
+**Resolution:** 2026-12-27 — resolved: VOX-D7 keeps the timed wait, and adds
+reserved completion space and whole-chain admission.
 
 ### VOX-O24 — Which errors does an endpoint catch?
 
@@ -1139,6 +1146,9 @@ An endpoint turns a handler's errors into failures (VOX-D8).
 Should it catch every serious condition, so that no handler can end a worker,
 or only errors, leaving conditions such as exhausted storage to end the
 worker and its carrier?
+
+**Resolution:** 2026-12-27 — resolved: VOX-D9 catches every error; other serious
+conditions end the worker, and its word ends as :unknown.
 
 ### VOX-DRAFT-foundation-O6 — How does a commit recover when a chain of effects fails partway?
 
