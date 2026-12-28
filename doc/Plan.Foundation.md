@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-12-16
 provenance:
   assistant:   claude-opus-5-5
-  session:     Vox Survey revision and the plan for Vox's first implementation work; amended in answer to the critique of the model (VOX-DRAFT-critique-model)
+  session:     Vox Survey revision and the plan for Vox's first implementation work; amended in answer to the critique of the model (VOX-0003)
 relates-to:
   - VOX-0001
   - SEED-0009
@@ -22,7 +22,7 @@ relates-to:
   - SPECOPS-0013
   - SPECOPS-0016
   - ORIGIN-0006
-  - VOX-DRAFT-critique-model
+  - VOX-0003
 decisions:
   - VOX-D1
   - VOX-D2
@@ -120,7 +120,7 @@ several of the Survey's open questions; those that concern the encoding stay
 revisable until data depends on them.
 
 Before any of it was built, a critique of the model by three independent
-critics (VOX-DRAFT-critique-model) found that the Plan fixed interfaces on a
+critics (VOX-0003) found that the Plan fixed interfaces on a
 carrier that cannot fail, and settled the canonical format in terms of one
 implementation's types. The Plan was amended in answer before its third step:
 a chain is an ordered batch, not a commit; a word's outcome may be unknown; an
@@ -202,7 +202,7 @@ taken: it would be written twice); a joint design of recursion now (not taken:
 the steward chose to finish SpecOps's demonstrations first). The cost of
 waiting is two projects held to one schedule; it is defensible because the
 parts Seed needs first need no codec, and is bounded by the corpus and oracle
-built now and the written fallback (VOX-DRAFT-critique-model-O11).
+built now and the written fallback (VOX-O35).
 
 ### VOX-D2 — Systems, tests, and dependencies
 
@@ -255,7 +255,7 @@ say what and where); refusing a cons reached twice, as the first version of
 this decision did (not taken: ordinary code and the file compiler share conses
 the programmer never meant to share, and a receiver loses that sharing as it
 loses a shared string's; refusing it was a ground accepted for strings and
-refused for conses, VOX-DRAFT-critique-model-O14); refusing repeated strings
+refused for conses, VOX-O38); refusing repeated strings
 and vectors as well (not taken: two equal literals may be one object without
 the programmer's meaning it); passing a repeated cons, string, or vector by
 reference to its first occurrence (deferred to VOX-O6: equal payloads would
@@ -267,7 +267,7 @@ no cost, and to content-addressed array blocks, for the Arrays profile's Plan,
 after the content hash the architecture record proposes for frozen arrays,
 cited, §3.2); accepting any Lisp character (not taken: UTF-8 cannot encode a
 surrogate, so the in-image stage would accept what the codec must refuse,
-VOX-DRAFT-critique-model-O13).
+VOX-O37).
 
 ### VOX-D4 — Payloads are copied at submission, in the same pass that checks them
 
@@ -327,7 +327,7 @@ package would expose symbols its authors never exported, the registry "drawn
 too wide" that SEED-O112 warns of); an unresolved symbol always delivered as a
 descriptor, as the first version of this decision had it (not taken: a handler
 written for a symbol receives a descriptor and fails, or misbehaves, without
-saying why, VOX-DRAFT-critique-model-O10); a keyword the receiver lacks
+saying why, VOX-O34); a keyword the receiver lacks
 interned on receipt (not taken: it is the unbounded growth of a table that
 nothing collects, Erlang's atom table).
 
@@ -399,7 +399,7 @@ cancellation need the completion; it is a convenience over `vox-submit` and
 `vox-await`, which may be added); a completion queue bounded with an eviction
 status, which a completion reports when it was dropped unread (not taken: the
 in-image carrier needs no queue the submitter must drain, and a reserved place
-cannot be exhausted, VOX-DRAFT-critique-model-O9); chains admitted word by
+cannot be exhausted, VOX-O33); chains admitted word by
 word (not taken: a chain cut off partway by a full queue would run a prefix the
 submitter never meant to run alone).
 
@@ -441,11 +441,11 @@ enough for Seed's first use); the condition's class name and printed message
 as the public default, as the first version of this decision had it, or the
 class name alone, as VOX-O22 sketched (not taken: a class name can itself
 disclose an implementation's internals, and printing a message runs code that
-may signal or loop while the detail is built, VOX-DRAFT-critique-model-O15);
+may signal or loop while the detail is built, VOX-O39);
 `retry-submission` offered for every failure, with the caller answering for a
 repeated effect, as the first version had it (not taken: an effecting word may
 have changed state before it failed, so the restart readily offered is the
-unsafe one, VOX-DRAFT-critique-model-O1).
+unsafe one, VOX-O25).
 
 ### VOX-D9 — The in-image carrier is a bounded queue pair served by the endpoint's workers
 
@@ -473,7 +473,7 @@ progress, which the conformance suite tests on worker threads.
 **Alternatives:** A thread for every word (not taken: unbounded); immediate
 mode only (not taken: it would hide the ordering and concurrency every later
 carrier has, and is the one mode in which nested calls cannot deadlock,
-VOX-DRAFT-critique-model-O3); catching every serious condition (not taken: a
+VOX-O27); catching every serious condition (not taken: a
 handler that has exhausted storage leaves its worker in no state to continue).
 
 ### VOX-D10 — Chains are linear, ordered batches; a word that does not succeed skips the words chained after it
@@ -487,7 +487,7 @@ queueing but its recovery: changes to recoverable resources are committed or
 backed out together, and a commit that fails is retried, while nonrecoverable
 resources are never backed out (cited, IBM CICS TS 6.x: Synchronization
 points). A chain of words, which runs forward only, has none of that
-(VOX-DRAFT-critique-model-O1).
+(VOX-O25).
 **Decision:** A chain is an ordered batch, not a transaction. It is a list of
 words, each but the last carrying the chain flag, admitted whole (VOX-D7) and
 carried out in order on one worker, with no return to the submitter between
@@ -534,7 +534,7 @@ limit prevents); the codec's limits only (not taken: the in-image stage must
 refuse what the codec would refuse); counts alone, as the first version of
 this decision had them (not taken: a million strings of a million characters
 each passed every count, and an integer is one value however large,
-VOX-DRAFT-critique-model-O6); exchange buffers for the in-image carrier, so
+VOX-O30); exchange buffers for the in-image carrier, so
 that bulk data is not copied (deferred: they belong to the shared-memory
 carrier's Plan, and a limit on size keeps in-image payloads small until then).
 
@@ -570,7 +570,7 @@ codes unrelated to the record's layout (not taken: the software format is the
 hardware's in draft); a fixnum code and a bignum code chosen by the value's
 Lisp type, as the Survey's table had them (not taken: the fixnum range is
 implementation-defined, so one value would have two encodings across
-implementations, VOX-DRAFT-critique-model-O5); two integer kinds split at a
+implementations, VOX-O29); two integer kinds split at a
 boundary the format fixes (not taken: one kind needs no boundary, and the
 split adds a rule without adding information); integer kinds of fixed widths,
 8, 16, 32, and 64 bits (not taken: a Lisp integer has no width, so the width
@@ -627,7 +627,7 @@ VOX-O13 provisionally.
 patched in place); a different word layout for each carrier (not taken now: a
 word would change form as it crossed carriers; the shared-memory carrier's
 Plan weighs it again against one layout, since a common logical word does not
-require a common binding, VOX-DRAFT-critique-model-O12); fixing the width now
+require a common binding, VOX-O36); fixing the width now
 (not taken: the reason for fixed widths belongs to a carrier not yet designed,
 and the width of a fixed record is what cannot grow without a new version).
 
@@ -660,7 +660,7 @@ only as it is read, and every canonical format needs it); every check in the
 layer (not taken: the profile's limits and its symbol rules are Vox's); UTF-8
 left to Babel, which refuses malformed input today (not taken: that is a
 dependency's behaviour, untested in SpecOps's probes, not a rule of the format,
-VOX-DRAFT-critique-model-O13).
+VOX-O37).
 
 ### VOX-D16 — Vox supplies the protocol and a worked effects executor; Seed adopts them and may take the executor over
 
@@ -694,7 +694,7 @@ that the caller cannot know what happened: a word may have run, partly run, or
 never arrived, and a caller that has lost the connection sees the same evidence
 in each case. The statuses VOX-D7 to VOX-D10 name each assert what happened,
 and the interfaces are fixed on a carrier that cannot lose a word
-(VOX-DRAFT-critique-model-O2). Retrying until a word succeeds is the design
+(VOX-O26). Retrying until a word succeeds is the design
 whose requests are processed "two, three, four, or more times" until request
 identifiers are added to the protocol (cited, A Note on Distributed
 Computing), and even idempotent writes need exactly-once execution when a
@@ -739,7 +739,7 @@ warned that retrying a word whose effect accumulates may repeat it; a failed
 word may have changed state before it signalled, and its chain's earlier words
 have taken effect (VOX-D10). The restart the caller is readily offered was the
 unsafe one, and the decision on effect classes was to follow the carrier
-protocol instead of being made with it (VOX-DRAFT-critique-model-O1).
+protocol instead of being made with it (VOX-O25).
 **Decision:** `define-operation` declares an operation's effect class:
 `:safe`, for an operation that changes nothing; `:idempotent`, for one that
 has its effect once however often it runs; or `:effecting`. An operation that
@@ -774,7 +774,7 @@ more workers only raise the number of waits needed to exhaust them. The wait
 ends only at a timeout, reported as slowness, with the word left to run after
 its caller has gone. A channel program ran on an engine that never called back
 into its submitter; a handler is Lisp that submits and awaits
-(VOX-DRAFT-critique-model-O3). Nothing bounds how long a handler runs, and no
+(VOX-O27). Nothing bounds how long a handler runs, and no
 caller's deadline reaches the handler; gRPC carries a deadline with each call
 and propagates it to the calls it makes (cited, gRPC: Deadlines).
 **Decision:** Each word carries a deadline, an absolute time the submitter
@@ -816,7 +816,7 @@ the endpoint a confused deputy, a program acting with "authority stemming
 from two sources" (cited, The Confused Deputy). Authenticating a carrier
 (VOX-O9) answers who is connected, not whether this peer may invoke this
 operation on this object, and a word relayed by another endpoint loses even
-that (VOX-DRAFT-critique-model-O7). The architecture record's word carries
+that (VOX-O31). The architecture record's word carries
 "references and capabilities" (cited, §5), and the operating system's plans
 realize them before Psyche as tokens and file descriptors (VOX-0001,
 "Carriers"). The word's fixed fields are settled with the codec (VOX-D14), so a
@@ -854,7 +854,7 @@ of value, which are required — to each handler, unchecked; the sketch's
 complaint and signals an implementation's internal error for a misspelt one.
 VOX-0001 says that "a receiver validates meaning, against its own vocabulary,
 and that check is the guarantee", but nothing gave a vocabulary a definition, a
-place, or a check (VOX-DRAFT-critique-model-O8). Impulse requires every
+place, or a check (VOX-O32). Impulse requires every
 service to answer `describe`, and Seed's branches are to answer one too, with
 their operations' input specs and effect classes (SEED-0009, "A mandatory
 `describe`"; SEED-0026, "Vocabularies and Formats"; SEED-O118).
@@ -891,11 +891,11 @@ bytes outlive their writers in signed claims ("The encoding"). But "equal" was
 not defined: Lisp's `equal` compares vectors by identity and its `equalp`
 folds `3` with `3.0`. Which integers are fixnums is implementation-defined, so
 a code chosen by the value's Lisp type gave one integer two encodings
-(VOX-DRAFT-critique-model-O5). A Common Lisp character need not be a Unicode
+(VOX-O29). A Common Lisp character need not be a Unicode
 scalar value, and Babel encodes a lone surrogate it then refuses to decode, so
 the in-image stage accepted what the codec cannot carry; the in-image copy kept
 a NaN's payload that the codec rewrites; and a rational on the wire could be
-written in more than one form (VOX-DRAFT-critique-model-O13).
+written in more than one form (VOX-O37).
 **Decision:** Datum's values are defined in the format's own terms. An integer
 is one kind whatever its size; fixnum and bignum are representations an
 implementation chooses, not kinds (VOX-D12). A ratio is an integer numerator
@@ -932,7 +932,7 @@ layer, the reference's behaviour at the edges is partly SpecOps's, and a
 decoder that reads every NaN as `:nan`, as SpecOps's interface does on
 implementations other than SBCL, cannot check the canonical bits. And the codec
 waits on release 0.3.0, coordinated so far by the steward's sequencing alone,
-with no fallback written (VOX-DRAFT-critique-model-O11).
+with no fallback written (VOX-O35).
 **Decision:** Before the codec is coded, a Spec of the Datum encoding, in
 Compass's `Spec` genre with the requirement language of RFC 2119, states
 Datum's value model (VOX-DRAFT-foundation-D22), its type codes (VOX-D12), the
@@ -1080,7 +1080,7 @@ and has the properties that decision lists, the codec is built on it (VOX-D1):
   follows a threat model of that carrier, written first, since the rule that
   a sender may not write a buffer until its completion is enforced on Psyche
   by a principal above both peers and in software by nothing yet
-  (VOX-DRAFT-critique-model-O4); its Plan names the mechanism that enforces it
+  (VOX-O28); its Plan names the mechanism that enforces it
   and its price, or says what a compromised peer can reach, and fails closed
   or falls back to copying where the guarantee cannot be had.
 - **Exchange buffers** appear in this Plan only as buffer references a word
@@ -1158,7 +1158,7 @@ have taken effect and nothing is undone. Seed's transaction stage undoes only
 the act phase, by snapshotting `of-state` and discarding the queue before any
 effect runs (SEED-0009, "Transactions"), and the executor's chain begins after
 that (VOX-D16). The critique of the model offers alternatives for a commit, not
-one recommendation (VOX-DRAFT-critique-model-O1): keep writes that must agree
+one recommendation (VOX-O25): keep writes that must agree
 within one recoverable resource or transaction, and write a notification as a
 durable intent in that same transaction, delivered separately with duplicates
 suppressed; pair each effect with a compensating word, run in reverse order

@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-12-16
 provenance:
   assistant:   claude-opus-5-5
-  session:     Psyche architecture discussion, Vox payload profiles and pre-hardware design; revised for the channel-program lineage, SpecOps's manifests, and Seed's interchange; amended in answer to the critique of the model (VOX-DRAFT-critique-model)
+  session:     Psyche architecture discussion, Vox payload profiles and pre-hardware design; revised for the channel-program lineage, SpecOps's manifests, and Seed's interchange; amended in answer to the critique of the model (VOX-0003)
 relates-to:
   - VOX-0002
   - SEED-0009
@@ -28,7 +28,7 @@ relates-to:
   - SPECOPS-0013
   - SPECOPS-0016
   - STACKS-DRAFT-stacks
-  - VOX-DRAFT-critique-model
+  - VOX-0003
 open-questions:
   - VOX-O1
   - VOX-O2
@@ -217,7 +217,7 @@ keys a message has, which kinds of value, which are required — and between
 versions of a vocabulary it removes nothing; most of the cost of designing JSON
 for each interface lies in the shape of each message, not in JSON's syntax.
 That schema is each operation's own to declare, and Vox gives it a place and a
-check (VOX-0002, VOX-DRAFT-foundation-D21; VOX-DRAFT-critique-model-O8). Where
+check (VOX-0002, VOX-DRAFT-foundation-D21; VOX-O32). Where
 two images share the definitions of the classes they exchange, Vox can go
 further: the class itself is the schema on both sides, with its wire form
 declared in it, so that writing and reading cannot drift apart from each other
@@ -359,7 +359,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
   where it can be known. A channel program's engine completed or it did not,
   and the SCSW said which; a word sent to a peer that fails may have run,
   partly run, or never arrived, and the honest status is then that its outcome
-  is unknown (VOX-0002, VOX-DRAFT-foundation-D17; VOX-DRAFT-critique-model-O2).
+  is unknown (VOX-0002, VOX-DRAFT-foundation-D17; VOX-O26).
 - **Independence from transport.** IBM's channel interface outlived bus-and-tag,
   ESCON, FICON, and PCIe without change to the programs above it, because those
   programs described work rather than mechanism (cited, §5). Vox's carriers —
@@ -371,7 +371,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
   managing "any busy conditions" — from dynamic reconnection, from path
   recovery, and from processors dedicated to I/O (cited, Principles of
   Operation, chapter 1), none of which a carrier between two endpoints has
-  (VOX-DRAFT-critique-model-O16).
+  (VOX-O40).
 
 ### Where Vox departs
 
@@ -434,7 +434,7 @@ resources are never backed out" (cited, IBM CICS TS 6.x: Synchronization
 points); a chain of words runs forward only, and when one fails the words
 before it have taken effect. A chain is therefore an ordered batch, not a
 commit (VOX-0002, VOX-D10), and how Seed's commit recovers is still to be
-designed (VOX-DRAFT-foundation-O6; VOX-DRAFT-critique-model-O1).
+designed (VOX-DRAFT-foundation-O6; VOX-O25).
 
 ## Ontology sketch
 
@@ -511,7 +511,7 @@ which RFC 8746 shows a deterministic protocol must make (cited), and Apache
 Arrow's columnar format is the de facto standard for exchanging such buffers
 between runtimes without copying (cited). The Arrays profile's Plan should
 survey Arrow and adopt its alignment and buffer layout unless a measured reason
-argues otherwise (VOX-DRAFT-critique-model-O18).
+argues otherwise (VOX-O42).
 
 **Instances** follow the architecture record's rule that class identity crosses
 image boundaries by name, never by an image-local class identifier (cited,
@@ -603,7 +603,7 @@ symbol name, never interned automatically (VOX-O3). A symbol that does not
 resolve — a keyword the receiver lacks among them — fails closed: the word is
 refused, unless its operation accepts descriptors, so that a payload whose
 meaning depends on the receiver's registry does not reach a handler that
-cannot tell (VOX-0002, VOX-D5; VOX-DRAFT-critique-model-O10). Seed's forms
+cannot tell (VOX-0002, VOX-D5; VOX-O34). Seed's forms
 carry keywords for most of their vocabulary but, in places, symbols of other
 packages, such as the Classic class a lens describes; Seed's Survey weighs
 keywords only, registered packages, and descriptors for what it sends
@@ -627,7 +627,7 @@ specifies (cited, §5):
   size, written as a sign and a magnitude: whether it is a fixnum or a bignum
   depends on the implementation that holds it — the standard requires only
   that `most-positive-fixnum` be at least 2^15 − 1 — and so cannot choose its
-  encoding (VOX-0002, VOX-D12; VOX-DRAFT-critique-model-O5). Fixed widths are
+  encoding (VOX-0002, VOX-D12; VOX-O29). Fixed widths are
   for arrays, whose element types have them.
 - **Floats are bit-exact.** Single and double floats are written as their IEEE
   bits, which SpecOps also supports, with a rule for NaN payloads and negative
@@ -651,7 +651,7 @@ specifies (cited, §5):
   cut short (cited, RFC 3629). A Common Lisp character need not be a Unicode
   scalar value, so Datum admits only those that are, and the rule is the
   format's, checked by Vox, not a behaviour of the library that encodes it
-  (VOX-0002, VOX-D15; VOX-DRAFT-critique-model-O13).
+  (VOX-0002, VOX-D15; VOX-O37).
 - **The printed form is the view for people.** Every payload prints as an
   s-expression for logs and the REPL, and reads back through a hardened reader
   in the manner of Impulse's codec, its result checked against the profile, as
@@ -676,7 +676,7 @@ value its own implementation materializes from them, which depends on that
 implementation and its registry. For that reason the encoding is to be
 specified before it is coded, and its golden encodings derived from the
 specification, not from the code (VOX-0002, VOX-DRAFT-foundation-D23;
-VOX-DRAFT-critique-model-O11).
+VOX-O35).
 
 Table: Provisional value kinds to receive type codes. Code values are not yet assigned (VOX-O1).
 
@@ -791,7 +791,7 @@ depend on Vox's carriers.
   bounded buffering, which explicit credits for notifications would give. Until
   a native mapping is shown to keep watch, progress, and cancellation working
   under load, Impulse's own codec and stream path remain the baseline
-  (VOX-O10; VOX-DRAFT-critique-model-O17).
+  (VOX-O10; VOX-O41).
 - **Vox is one more carrier for Impulse.** Impulse already runs over Unix
   sockets; Vox adds shared memory and, later, the Psyche fabric — "a transport
   addition, not a model change," in the architecture record's phrase (cited,
@@ -831,10 +831,10 @@ Seed's branches meet Vox at the directions their Survey names (SEED-0009,
   only for those one image produces; *A Note on Distributed Computing* argues
   that partial failure belongs in the interface, not in a carrier's quality of
   service (cited; VOX-0002, VOX-DRAFT-foundation-D17;
-  VOX-DRAFT-critique-model-O2). A branch that calls another from inside its
+  VOX-O26). A branch that calls another from inside its
   handler, as content branches call the clipboard and history branches, must
   not deadlock the carrier it calls through (VOX-0002,
-  VOX-DRAFT-foundation-D19; VOX-DRAFT-critique-model-O3).
+  VOX-DRAFT-foundation-D19; VOX-O27).
 - **Cross-instance contact.** A remote request arrives as a Datum payload whose
   content is the plist a local adapter would have produced; the remote adapter
   validates it and passes it on.
@@ -849,7 +849,7 @@ Seed's branches meet Vox at the directions their Survey names (SEED-0009,
   dependencies, or the registry that resolved its symbols has changed; whether
   the log is for audit, for reconstructing state deterministically, or for
   re-executing effects is a separate decision, and only the second needs those
-  recorded with it (VOX-DRAFT-critique-model-O8, VOX-DRAFT-critique-model-O10).
+  recorded with it (VOX-O32, VOX-O34).
 
 SEED-O15 names what remains for `grow` across images, and each part maps onto
 Vox. Serialization is the payload profiles. Error handling is the completion
@@ -952,7 +952,7 @@ before its Plan and starting from the record's rule that the only thing a peer
 writes that the other acts on is a slot number checked against a fixed range,
 should decide it, and a small carrier between two processes that copies every
 payload should test failure and authority before shared memory is taken as
-proof of the common contract (VOX-O8; VOX-DRAFT-critique-model-O4).
+proof of the common contract (VOX-O8; VOX-O28).
 
 **Two regimes.** The architecture record places Vox's native carrier inside a
 controlled reliability domain — a data centre or a building, with bounded hop
@@ -1020,7 +1020,7 @@ started. A completion must be able to say so, as a status apart from failure,
 and a restart that resubmits is safe only for a word whose operation is safe,
 idempotent, or suppresses duplicates of its identifier (VOX-0002,
 VOX-DRAFT-foundation-D17, VOX-DRAFT-foundation-D18;
-VOX-DRAFT-critique-model-O2). Every word carries a deadline, propagated to the
+VOX-O26). Every word carries a deadline, propagated to the
 calls a handler makes, after gRPC's (cited), and a completion that no one
 awaits must not hold its carrier (VOX-0002, VOX-D7). The architecture record's
 candidate `FUTURE` type would let a completion's result flow into ordinary code
@@ -1042,7 +1042,7 @@ dependencies of the record (cited, §5) — are later extensions (VOX-O19).
 - **Everything is bounded.** Frames, payload depth, lengths, element counts,
   integers' sizes, and total size in octets are limited — what a payload costs,
   not only how many parts it has (VOX-0002, VOX-D11;
-  VOX-DRAFT-critique-model-O6) — and a malformed frame closes the exchange with
+  VOX-O30) — and a malformed frame closes the exchange with
   a structured error, as Impulse does. A limit is checked before what it bounds
   is allocated (SPECOPS-D144).
 - **Canonical on reading, too.** A decoder that accepts a non-minimal LEB128 or
@@ -1068,12 +1068,12 @@ dependencies of the record (cited, §5) — are later extensions (VOX-O19).
   of its own, checked for each operation by the serving endpoint, so that the
   endpoint does not act as a confused deputy; authenticating the carrier says
   only who is connected (VOX-0002, VOX-DRAFT-foundation-D20;
-  VOX-DRAFT-critique-model-O7).
+  VOX-O31).
 - **A failure discloses a code, not internals.** A condition's class name and
   message can reveal what the caller should not see, and printing a message
   runs code; a failure crosses as a public code from a closed vocabulary, and
   its diagnostic detail stays with the serving endpoint unless it chooses to
-  disclose it (VOX-0002, VOX-D8; VOX-DRAFT-critique-model-O15).
+  disclose it (VOX-0002, VOX-D8; VOX-O39).
 - **Names should select code only through tables.** A word's operation should
   be resolved through a table the serving endpoint keeps, never by finding a
   function or loading a system named in a payload, which Seed's Survey
@@ -1316,7 +1316,7 @@ Table: Vox deployment modes.
   design waits on Vox's first encoder.
 - **STACKS-DRAFT-stacks** — a later consumer: catalogs served to several images,
   and change expressed as appended claims, which Datum payloads can carry.
-- **VOX-DRAFT-critique-model** — the critique of this Survey's model and the
+- **VOX-0003** — the critique of this Survey's model and the
   Foundation Plan by three independent critics, to whose findings both were
   amended.
 
@@ -1531,7 +1531,7 @@ shared memory and a socket, or two sockets — so that a word can be routed
 around a failed one? If so, what keeps a word from running twice when it is
 resubmitted on a second path, and how does a word's identifier, and the
 duplicate suppression an operation promises, span carriers
-(VOX-DRAFT-critique-model-O16)?
+(VOX-O40)?
 
 The direction is settled (see "Carriers", "Several paths"): endpoints should be
 reachable by more than one carrier, and Seed images on cloud hosts meet their

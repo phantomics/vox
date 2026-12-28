@@ -1,5 +1,5 @@
 ---
-id:            VOX-DRAFT-critique-model
+id:            VOX-0003
 title:         "The Vox Model: Critique"
 genre:         Eval
 subtype:       critique
@@ -18,24 +18,24 @@ relates-to:
   - VOX-0001
   - VOX-0002
 open-questions:
-  - VOX-DRAFT-critique-model-O1
-  - VOX-DRAFT-critique-model-O2
-  - VOX-DRAFT-critique-model-O3
-  - VOX-DRAFT-critique-model-O4
-  - VOX-DRAFT-critique-model-O5
-  - VOX-DRAFT-critique-model-O6
-  - VOX-DRAFT-critique-model-O7
-  - VOX-DRAFT-critique-model-O8
-  - VOX-DRAFT-critique-model-O11
-  - VOX-DRAFT-critique-model-O12
-  - VOX-DRAFT-critique-model-O13
-  - VOX-DRAFT-critique-model-O10
-  - VOX-DRAFT-critique-model-O14
-  - VOX-DRAFT-critique-model-O9
-  - VOX-DRAFT-critique-model-O15
-  - VOX-DRAFT-critique-model-O16
-  - VOX-DRAFT-critique-model-O17
-  - VOX-DRAFT-critique-model-O18
+  - VOX-O25
+  - VOX-O26
+  - VOX-O27
+  - VOX-O28
+  - VOX-O29
+  - VOX-O30
+  - VOX-O31
+  - VOX-O32
+  - VOX-O35
+  - VOX-O36
+  - VOX-O37
+  - VOX-O34
+  - VOX-O38
+  - VOX-O33
+  - VOX-O39
+  - VOX-O40
+  - VOX-O41
+  - VOX-O42
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
     locator:  "~/src/chat/PsycheArchitecture.md, §1.2 (the type-and-complexity thesis; CORBA and DCOM), §1.4 (the translation boundary), §2.3, §3.2, §3.3, §5, §7.7 (rules 1, 3, and 4), §8.7, §8.8 (failure modes the design still owes), §11"
@@ -380,7 +380,7 @@ its sources.
 
 ## Findings
 
-### VOX-DRAFT-critique-model-O1 — A chain is an ordered batch, not a commit: partial application is neither reported nor compensated, and a retry is offered regardless
+### VOX-O25 — A chain is an ordered batch, not a commit: partial application is neither reported nor compensated, and a retry is offered regardless
 
 **Rationale:** VOX-D10 follows command chaining: a chain runs its words in
 order on one worker "with no return to the submitter between them", and if a
@@ -432,7 +432,7 @@ aimed at several — a file service, another branch, a log — cannot be one cha
 and a chained word cannot use an earlier word's result — buffer references
 pass through unchanged and dependencies between words are deferred — so a
 chain is a batch with an abort, not a program. The partial-failure finding
-(VOX-DRAFT-critique-model-O2) is the same gap seen from the network: there, a
+(VOX-O26) is the same gap seen from the network: there, a
 retry is blind because the outcome is unknown; here, because the applied
 prefix is unreported. The architecture record itself lists recovery
 from a link lost mid-chain as work "the claim implies" (§8.8). None of this
@@ -474,7 +474,7 @@ retried to completion from a durable queue, as CICS retries a failed commit,
 with a policy chosen per chain — sever, continue, or compensate — and a
 coordinator for effects that span endpoints (critique 3).
 
-### VOX-DRAFT-critique-model-O2 — The model has no account of partial failure: no outcome "unknown", no request lifecycle, and identifiers that suppress no duplicates, fixed on a carrier that cannot fail
+### VOX-O26 — The model has no account of partial failure: no outcome "unknown", no request lifecycle, and identifiers that suppress no duplicates, fixed on a carrier that cannot fail
 
 **Rationale:** VOX-D7 keeps submission and outcome apart, with timeouts on
 both, and lets a caller stop waiting without withdrawing the word. VOX-D6 gives
@@ -546,7 +546,7 @@ and otherwise a restart that asks the serving endpoint what became of the word
 reorder, peer death, loss before admission and after effect but before reply —
 to the conformance suite before the interfaces are frozen.
 
-### VOX-DRAFT-critique-model-O3 — The default carrier deadlocks on the nested calls its first consumer makes, the test mode hides it, and nothing bounds a handler's time
+### VOX-O27 — The default carrier deadlocks on the nested calls its first consumer makes, the test mode hides it, and nothing bounds a handler's time
 
 **Rationale:** VOX-D9 models the carrier on NVMe's and io_uring's queue pairs:
 the serving endpoint runs "a bounded set of worker threads, one by default",
@@ -604,7 +604,7 @@ on the threaded carrier, call graphs that span several endpoints and carriers,
 and worker exit; use immediate mode for functional tests only, not as evidence
 of liveness.
 
-### VOX-DRAFT-critique-model-O4 — The shared-memory carrier inherits a protection rule its software cannot enforce, and its threat model is one paragraph
+### VOX-O28 — The shared-memory carrier inherits a protection rule its software cannot enforce, and its threat model is one paragraph
 
 **Rationale:** VOX-0001 makes shared memory between images "the first priority"
 among carriers — "the Psyche model before Psyche hardware" — after NVMe's
@@ -675,7 +675,7 @@ visible, and what proves quiescence before reuse (critique 1). Revisit
 VOX-D14's in-place word with the enforcement decision, not before it
 (critique 2).
 
-### VOX-DRAFT-critique-model-O5 — Canonical bytes need a value model independent of the implementation: the fixnum boundary gives one integer two encodings
+### VOX-O29 — Canonical bytes need a value model independent of the implementation: the fixnum boundary gives one integer two encodings
 
 **Rationale:** VOX-0001 promises that "Equal values encode to identical bytes",
 so that payloads are comparable, hashable, and replayable, and that canonical
@@ -723,11 +723,11 @@ boundary fixed by the format, with integers beyond a fixed range under the
 bignum tag whatever the sender's implementation makes of them (critique 2);
 critique 1 allows either. Put the mapping to hardware tags at the boundary
 where values are materialized, unless sharing the codes proves useful
-(critique 1; see VOX-DRAFT-critique-model-O12). Require golden vectors before
+(critique 1; see VOX-O36). Require golden vectors before
 anything is signed or stored, including results from differing
 implementations and differing package registries (critique 1).
 
-### VOX-DRAFT-critique-model-O6 — The Datum limits bound counts, not bytes, magnitudes, or copies
+### VOX-O30 — The Datum limits bound counts, not bytes, magnitudes, or copies
 
 **Rationale:** VOX-0001 bounds Datum in "depth, length, and total size" and
 requires that a limit be "checked before what it bounds is allocated"
@@ -778,7 +778,7 @@ mixed bulk and control traffic, not just messages per second (critique 1).
 Either keep in-image payloads small by a limit on cost, or give the in-image
 carrier exchange buffers of its own (critique 2).
 
-### VOX-DRAFT-critique-model-O7 — A recognized operation is not authority to perform it: a word carries no authority, so an endpoint serving several peers is a confused deputy
+### VOX-O31 — A recognized operation is not authority to perform it: a word carries no authority, so an endpoint serving several peers is a confused deputy
 
 **Rationale:** VOX-D6 gives a word an identifier, an operation named by a
 keyword, a Datum payload, buffer references, and flags, and resolves the
@@ -831,7 +831,7 @@ format. Let `define-operation` declare the authority an operation requires.
 Test independent decisions for operation, target or session, buffer access,
 and cancellation.
 
-### VOX-DRAFT-critique-model-O8 — Datum carries plain data, not typed objects: the per-interface format the model means to retire returns as unchecked plist vocabularies
+### VOX-O32 — Datum carries plain data, not typed objects: the per-interface format the model means to retire returns as unchecked plist vocabularies
 
 **Rationale:** The steward's case is that conventional systems serialize
 between modules with JSON, CSV, and protocol buffers, designing "bespoke JSON
@@ -869,10 +869,10 @@ version in a live frame tells an offline reader nothing about how to interpret
 a stored claim. Verifying such a claim against its original bytes "need not
 require re-encoding today's Lisp object, and should not rely on being able to
 do so" (critique 1): the object a receiver materializes today depends on its
-implementation and its registry (VOX-DRAFT-critique-model-O5,
-VOX-DRAFT-critique-model-O10), so the original bytes, not a reconstruction, are
+implementation and its registry (VOX-O29,
+VOX-O34), so the original bytes, not a reconstruction, are
 what a signature binds. This does not conflict with critique 3's check of
-canonical form by re-encoding (VOX-DRAFT-critique-model-O13): that check
+canonical form by re-encoding (VOX-O37): that check
 re-encodes the wire value a decoder has just read, within one implementation,
 to compare octets; it is not a test of how a later receiver materializes the
 value, and should not be used as one. What Vox removes is real but narrower
@@ -916,7 +916,7 @@ schemas still to be declared (critique 3); critique 1 frames the same
 narrowing as eliminating bespoke value conversion between compatible
 endpoints, not vocabulary or version boundaries.
 
-### VOX-DRAFT-critique-model-O9 — A completion no one awaits has no owner, and bounded queues make that a stall
+### VOX-O33 — A completion no one awaits has no owner, and bounded queues make that a stall
 
 **Rationale:** A carrier is a queue pair, a submission queue and a completion
 queue, after NVMe, io_uring, and QDIO (VOX-D6, VOX-D9). `vox-submit` "returns
@@ -957,7 +957,7 @@ anyone awaits a particular completion; reserve completion capacity as part of
 admission; and bound a chain's size, admitting it all or nothing and refusing
 one that cannot fit (critique 1).
 
-### VOX-DRAFT-critique-model-O10 — Symbol resolution makes a payload's meaning depend on the receiver's registry, and a failure to resolve is silent
+### VOX-O34 — Symbol resolution makes a payload's meaning depend on the receiver's registry, and a failure to resolve is silent
 
 **Rationale:** VOX-D5: keywords, `T`, and `NIL` always resolve; each endpoint
 keeps a registry of packages; an external symbol of a registered package
@@ -979,7 +979,7 @@ the Plan say whether a descriptor re-encodes to the same bytes as the symbol
 it names, which decides whether a payload relayed through an image that lacks
 the package keeps its hash and signature (S5). Re-encoding a materialized value
 is then not a stable test of canonical form. This is schema drift again
-(VOX-DRAFT-critique-model-O8), in the one place where Vox does resolve meaning,
+(VOX-O32), in the one place where Vox does resolve meaning,
 and stable wire names need to be distinguished from endpoint-local resolution
 (C6).
 
@@ -1000,7 +1000,7 @@ the symbol it names encode identically; and have an event log record the
 registry under which each entry was decoded, or log descriptors only
 (critique 3).
 
-### VOX-DRAFT-critique-model-O11 — The format has no specification or second implementation apart from one library, and its codec waits, unmeasured, on another project
+### VOX-O35 — The format has no specification or second implementation apart from one library, and its codec waits, unmeasured, on another project
 
 **Rationale:** The architecture record calls the binary word format "the
 hardware specification" and its test suite "the hardware's golden reference"
@@ -1070,7 +1070,7 @@ recursion disappointing (critique 2). The two gates differ: critique 1's
 compares bindings before the format freezes; critique 2's measures the
 chosen substrate before the codec is declared done.
 
-### VOX-DRAFT-critique-model-O12 — The word's width, its single layout, and the code table harden before the fields, the carriers, and the value model that justify them
+### VOX-O36 — The word's width, its single layout, and the code table harden before the fields, the carriers, and the value model that justify them
 
 **Rationale:** VOX-D14 fixes one word layout for every carrier, after the CCW's
 fixed record, because a word in a queue in shared memory "is read in place and
@@ -1089,9 +1089,9 @@ to a carrier the Plan excludes from its scope and whose organization is open
 (VOX-O8), and the word's fields are open too: VOX-D14 itself defers them
 (VOX-O21, VOX-O11). The size of a fixed record is what cannot grow without a
 new version, and candidates the Plan does not mention arise from this critique
-alone: an authority field (VOX-DRAFT-critique-model-O7), a deadline
-(VOX-DRAFT-critique-model-O3), and a key for suppressing duplicates
-(VOX-DRAFT-critique-model-O2). The reason given — patching in place in memory a
+alone: an authority field (VOX-O31), a deadline
+(VOX-O27), and a key for suppressing duplicates
+(VOX-O26). The reason given — patching in place in memory a
 peer can write — is the pattern VOX-0001's Security Considerations advise
 against; if a word is copied before it is read, a layout with lengths costs one
 more pass, and fixed width reduces to unmeasured speed. A ring needs
@@ -1145,7 +1145,7 @@ families as a table in the promised Reference, so each can change without the
 other (critique 3) — or, as critique 1 puts it, at the boundary where values
 are materialized.
 
-### VOX-DRAFT-critique-model-O13 — Datum is defined by Lisp's types, not by what the wire can carry: the in-image stage accepts what the codec cannot encode, and the UTF-8 rule is a dependency's behaviour
+### VOX-O37 — Datum is defined by Lisp's types, not by what the wire can carry: the in-image stage accepts what the codec cannot encode, and the UTF-8 rule is a dependency's behaviour
 
 **Rationale:** VOX-D3 accepts characters and strings without further condition.
 VOX-0001 writes strings as UTF-8 ("The encoding"), and VOX-D2 takes Babel for
@@ -1196,7 +1196,7 @@ decoder's canonical check a re-encoding of what it read, compared octet for
 octet with its input, which catches every form the encoder would not produce
 without having to list them.
 
-### VOX-DRAFT-critique-model-O14 — Datum refuses shared conses that ordinary code and the file compiler produce, on a ground it accepts for strings
+### VOX-O38 — Datum refuses shared conses that ordinary code and the file compiler produce, on a ground it accepts for strings
 
 **Rationale:** VOX-D3 refuses a cons reached twice, "as structure shared like a
 graph's", because copying it as a tree would show the receiver "a different
@@ -1228,7 +1228,7 @@ expansion of a heavily shared structure — and refuse only cycles; or keep the
 refusal, and have the condition say that the sharing may be incidental and name
 `copy-tree` as the remedy.
 
-### VOX-DRAFT-critique-model-O15 — The failure detail's default discloses, and can hang the worker, before its question is answered
+### VOX-O39 — The failure detail's default discloses, and can hang the worker, before its question is answered
 
 **Rationale:** VOX-D8 crosses failures as data, after Impulse (ORIGIN-D24),
 with error detail built by "a generic function on the serving endpoint, whose
@@ -1245,7 +1245,7 @@ caller with leave to submit a word. The liveness fault is worse than the leak:
 building the default runs the condition's report function, which VOX-O22 itself
 notes "may itself signal an error, or loop, while the failure detail is being
 built" — on the serving endpoint, in a worker, where a signal or a loop holds
-the carrier's only worker (VOX-DRAFT-critique-model-O3, reached from another
+the carrier's only worker (VOX-O27, reached from another
 cause). The Plan elsewhere settles a rule before the stage that needs it, as
 VOX-D13 does for NaNs; the failure default should follow the same order (C2,
 C4, C7).
@@ -1264,7 +1264,7 @@ with diagnostic reports kept local unless explicitly disclosed (critique 1) —
 the second avoids exposing the class name, which this finding's Objection
 counts among what leaks.
 
-### VOX-DRAFT-critique-model-O16 — The reliability credited to the channel model came from machinery the model leaves out; what it keeps is remote procedure call over queues, and that field's prior art is missing
+### VOX-O40 — The reliability credited to the channel model came from machinery the model leaves out; what it keeps is remote procedure call over queues, and that field's prior art is missing
 
 **Rationale:** The steward chose the CCW pattern "because it was designed as an
 autonomous I/O framework for a computer system designed to offer high
@@ -1291,8 +1291,8 @@ and resolved through the server's table is a remote procedure call. The lineage
 therefore supplies vocabulary — chains, status apart from sense data,
 program-controlled interruptions, suspend and resume — while the problems the
 software Vox will meet are those of remote procedure call
-(VOX-DRAFT-critique-model-O1, VOX-DRAFT-critique-model-O2,
-VOX-DRAFT-critique-model-O3), whose literature VOX-0001's Prior Art does not
+(VOX-O25, VOX-O26,
+VOX-O27), whose literature VOX-0001's Prior Art does not
 weigh: not the Note on Distributed Computing, not CORBA — which the
 architecture record itself names as the precedent for typed transport in
 software, failed because it "tried to impose type preservation in software atop
@@ -1316,7 +1316,7 @@ ascribes to CORBA; and decide, for the shared-memory and socket carriers,
 whether an endpoint may be reached by more than one carrier, the software
 counterpart of a path group.
 
-### VOX-DRAFT-critique-model-O17 — Impulse's cancellation and notifications are more than queued words naming an identifier
+### VOX-O41 — Impulse's cancellation and notifications are more than queued words naming an identifier
 
 **Rationale:** VOX-0001, "Vox and Impulse", maps requests to words, replies to
 completions, notifications to words with no completion awaited, and
@@ -1351,7 +1351,7 @@ opaque Impulse stream over Vox with a native adapter that has an independent
 control path and explicit credits for notifications, and make watch, progress,
 and cancel under load a compatibility gate before replacing anything (VOX-O10).
 
-### VOX-DRAFT-critique-model-O18 — A typed array header is not a portable raw-array layout, and the Arrays profile is designed without the de facto standard for the job
+### VOX-O42 — A typed array header is not a portable raw-array layout, and the Arrays profile is designed without the de facto standard for the job
 
 **Rationale:** VOX-0001's Arrays profile carries specialized arrays "as raw
 blocks after a typed header of element type, rank, and dimensions"; large
@@ -1403,12 +1403,12 @@ copy fallback rather than promising a native array everywhere.
   RDMA's registered regions and Arrow's buffers do. All three critics name it.
 - **Batching known steps,** apart from hardware: io_uring's linked requests are
   a close modern counterpart. They also show that ordering and error policy are
-  explicit choices (VOX-DRAFT-critique-model-O1), and Cap'n Proto's promise
+  explicit choices (VOX-O25), and Cap'n Proto's promise
   pipelining is the better control for words that consume earlier results; no
   need to add graphs until a workload shows the need.
 - **Nothing is interned** (VOX-D5). The danger is real and the rule meets it,
   with Impulse's stricter keyword-only policy (ORIGIN-D31) acknowledged as the
-  alternative, as critique 2 notes; VOX-DRAFT-critique-model-O10 objects to
+  alternative, as critique 2 notes; VOX-O34 objects to
   the silence of a failed resolution, and to the unsettled case of absent
   keywords, not to the rule.
 - **Instances only through registered decoders** (VOX-0001, "Payload
@@ -1430,7 +1430,7 @@ copy fallback rather than promising a native array everywhere.
   timeout, rather than a transparent future, keeps latency and failure in view
   at the call site, which is what the Note on Distributed Computing asks of a
   remote interface — though it sits uneasily with "Handlers do not change"
-  (VOX-DRAFT-critique-model-O2), and with the architecture record's candidate
+  (VOX-O26), and with the architecture record's candidate
   of implicitly touched futures for completions (critique 3).
 - **Failures as data, restarts local** (VOX-D8). Not holding a failed
   endpoint's restarts open across the wire works with every peer, as Impulse
@@ -1452,8 +1452,8 @@ copy fallback rather than promising a native array everywhere.
 
 **Themes, by severity.**
 
-1. **Obligations without enforcers** (VOX-DRAFT-critique-model-O1,
-   VOX-DRAFT-critique-model-O3, VOX-DRAFT-critique-model-O4). Critique 2's
+1. **Obligations without enforcers** (VOX-O25,
+   VOX-O27, VOX-O28). Critique 2's
    phrase names the root these three high findings share. The channel lineage
    is transplanted into settings where the machinery that made it safe is
    absent, and the documents borrow the rule while leaving its enforcement to a
@@ -1464,15 +1464,15 @@ copy fallback rather than promising a native array everywhere.
    handler is Lisp that submits and awaits; the grid executive's rule 3 is a
    page revocation by a principal above both peers, and the shared-memory
    carrier is peers alone.
-2. **Distribution has no semantics yet** (VOX-DRAFT-critique-model-O2,
-   VOX-DRAFT-critique-model-O9, VOX-DRAFT-critique-model-O16,
-   VOX-DRAFT-critique-model-O17). The channel frame shows one program for one
+2. **Distribution has no semantics yet** (VOX-O26,
+   VOX-O33, VOX-O40,
+   VOX-O41). The channel frame shows one program for one
    device under one supervisor; Vox serves peers that fail independently.
    Outcomes that cannot be known, duplicates, abandoned completions, deadlines,
    and control that must overtake data are the substance of the problem, and
    they matter now, because the Plan fixes interfaces on a carrier that cannot
    exhibit them.
-3. **The claim outruns the profile** (VOX-DRAFT-critique-model-O8). In
+3. **The claim outruns the profile** (VOX-O32). In
    critique 3's terms, Datum gives every boundary between Lisp images one
    syntax and exact values; it does not carry a program's types or remove the
    schema each interface carries, but moves the schema into plists nothing
@@ -1482,43 +1482,43 @@ copy fallback rather than promising a native array everywhere.
    objection; it calls one typed format in place of a bespoke schema per
    boundary "a real simplification" inside an all-Lisp program.
 4. **The canonical format's foundations are shaped by one implementation**
-   (VOX-DRAFT-critique-model-O5, VOX-DRAFT-critique-model-O10 to
-   VOX-DRAFT-critique-model-O14). Lisp's types rather than the wire's define
+   (VOX-O29, VOX-O34 to
+   VOX-O38). Lisp's types rather than the wire's define
    the domain; the tag layout rather than the value picks integer codes; the
    receiver's registry decides a symbol's meaning; the reference is a file
    produced by code; and permanent widths and codes are fixed before the
    designs that justify them. Once signed or stored data depends on the bytes
    (VOX-O18), each becomes permanent — the Plan's own stated risk.
-5. **Bounds and authority** (VOX-DRAFT-critique-model-O6,
-   VOX-DRAFT-critique-model-O7, VOX-DRAFT-critique-model-O15). Limits count
+5. **Bounds and authority** (VOX-O30,
+   VOX-O31, VOX-O39). Limits count
    elements but not cost; a word carries no authority; the failure detail
    leaks and can hang a worker.
-6. **Prior art** (VOX-DRAFT-critique-model-O16,
-   VOX-DRAFT-critique-model-O18): remote procedure call and Arrow are the two
+6. **Prior art** (VOX-O40,
+   VOX-O42): remote procedure call and Arrow are the two
    bodies of work the model most needs and does not cite.
 
 Table: The merged findings, with each critic's severity for the source findings merged into it (H high, M medium, L low; — not raised; s a seed only).
 
 | Finding | Criteria | Critique 1 | Critique 2 | Critique 3 | Merged |
 |---|---|---|---|---|---|
-| VOX-DRAFT-critique-model-O1 — chain is not a commit | C3, C2 | H | H | H | high |
-| VOX-DRAFT-critique-model-O2 — no account of partial failure | C2, C9 | H | s | H | high |
-| VOX-DRAFT-critique-model-O3 — nested calls deadlock | C4 | H | H | M | high |
-| VOX-DRAFT-critique-model-O4 — unenforceable shared-memory protection | C7, C4 | H | H | L | high |
-| VOX-DRAFT-critique-model-O5 — fixnum boundary and value model | C6 | H | M | M | high |
-| VOX-DRAFT-critique-model-O6 — counts, not bytes or copies | C5 | H | L | M | high |
-| VOX-DRAFT-critique-model-O7 — no authority in a word | C7, C9 | H | — | M | high |
-| VOX-DRAFT-critique-model-O8 — plain data, unchecked vocabularies | C1 | M | — | H | high |
-| VOX-DRAFT-critique-model-O9 — unowned completions | C4, C5 | H | M | — | high |
-| VOX-DRAFT-critique-model-O10 — receiver-dependent symbols | C6 | H | — | M | high |
-| VOX-DRAFT-critique-model-O11 — no specification or second implementation | C6, C9 | M | M | M | medium |
-| VOX-DRAFT-critique-model-O12 — widths and codes hardened early | C9, C6 | M | M | M, L | medium |
-| VOX-DRAFT-critique-model-O13 — Datum domain against the wire | C6 | — | M | M | medium |
-| VOX-DRAFT-critique-model-O14 — shared conses refused | C1 | — | — | M | medium |
-| VOX-DRAFT-critique-model-O15 — leaky, hangable failure detail | C2, C4, C7 | s | M | — | medium |
-| VOX-DRAFT-critique-model-O16 — lineage and missing RPC prior art | C8 | — | — | M | medium |
-| VOX-DRAFT-critique-model-O17 — Impulse cancellation and streams | C9, C4 | M | — | — | medium |
-| VOX-DRAFT-critique-model-O18 — array layout and Arrow | C8, C6 | M | — | L | medium |
+| VOX-O25 — chain is not a commit | C3, C2 | H | H | H | high |
+| VOX-O26 — no account of partial failure | C2, C9 | H | s | H | high |
+| VOX-O27 — nested calls deadlock | C4 | H | H | M | high |
+| VOX-O28 — unenforceable shared-memory protection | C7, C4 | H | H | L | high |
+| VOX-O29 — fixnum boundary and value model | C6 | H | M | M | high |
+| VOX-O30 — counts, not bytes or copies | C5 | H | L | M | high |
+| VOX-O31 — no authority in a word | C7, C9 | H | — | M | high |
+| VOX-O32 — plain data, unchecked vocabularies | C1 | M | — | H | high |
+| VOX-O33 — unowned completions | C4, C5 | H | M | — | high |
+| VOX-O34 — receiver-dependent symbols | C6 | H | — | M | high |
+| VOX-O35 — no specification or second implementation | C6, C9 | M | M | M | medium |
+| VOX-O36 — widths and codes hardened early | C9, C6 | M | M | M, L | medium |
+| VOX-O37 — Datum domain against the wire | C6 | — | M | M | medium |
+| VOX-O38 — shared conses refused | C1 | — | — | M | medium |
+| VOX-O39 — leaky, hangable failure detail | C2, C4, C7 | s | M | — | medium |
+| VOX-O40 — lineage and missing RPC prior art | C8 | — | — | M | medium |
+| VOX-O41 — Impulse cancellation and streams | C9, C4 | M | — | — | medium |
+| VOX-O42 — array layout and Arrow | C8, C6 | M | — | L | medium |
 
 The cells follow rule 3's treatment of split findings, and the Appendix shows
 each split. Critique 1's high finding on bounds feeds both the finding on
@@ -1599,7 +1599,7 @@ matters most.
   strategy's staged exam the right test and "Seed's production use its only
   current candidate". Critique 3 answers that the bespoke schema survives in
   plists nothing declares, the per-interface format "under another name"
-  (VOX-DRAFT-critique-model-O8); critique 1, that what Vox eliminates is
+  (VOX-O32); critique 1, that what Vox eliminates is
   bespoke value conversion, not the evolution of vocabularies, since Lisp's
   types do not replace application schemas.
 - *Pitfalls.* Fixing interfaces on a carrier that cannot fail; testing in the
@@ -1627,37 +1627,37 @@ matters most.
   declared at `define-operation` with retry tied to them, deadlines,
   reentrancy, the completion queue's contract, chain admission, an authority
   field and call context, the answer to VOX-O22, and a fault-injecting carrier
-  in the conformance suite (VOX-DRAFT-critique-model-O2,
-  VOX-DRAFT-critique-model-O3, VOX-DRAFT-critique-model-O7,
-  VOX-DRAFT-critique-model-O9, VOX-DRAFT-critique-model-O15).
+  in the conformance suite (VOX-O26,
+  VOX-O27, VOX-O31,
+  VOX-O33, VOX-O39).
 - A Plan for commit, with Seed, choosing among the critics' alternatives:
   coupled writes in one recoverable resource with a durable intent for
   notifications, sagas, or idempotent retry from a durable queue; a policy per
   chain; and a coordinator for effects that span endpoints
-  (VOX-DRAFT-critique-model-O1).
+  (VOX-O25).
 - A Survey, or a section of the next Plan, on operation vocabularies: declared
   payload shapes, checked at the endpoint and reported by `describe`, with
   Seed's SEED-O118, and one vocabulary taken through an upgrade
-  (VOX-DRAFT-critique-model-O8); and a storage Plan that demonstrates an old
+  (VOX-O32); and a storage Plan that demonstrates an old
   claim that still verifies and "an old event that can be interpreted without
   running it" (critique 1).
 - A Spec of the Datum encoding, settling the domain, integer kinds, rationals,
   symbols, UTF-8, and a size budget, written before the golden file; a walker
   kept as an oracle; and a comparison with deterministic CBOR carrying explicit
-  Lisp tags, on real Seed forms and charts (VOX-DRAFT-critique-model-O5,
-  VOX-DRAFT-critique-model-O6, VOX-DRAFT-critique-model-O10 to
-  VOX-DRAFT-critique-model-O14).
+  Lisp tags, on real Seed forms and charts (VOX-O29,
+  VOX-O30, VOX-O34 to
+  VOX-O38).
 - A threat model of the shared-memory carrier, written before its Plan
   (critique 3), and a carrier Plan comparing copied sockets, cooperative and
   protected shared memory, and a ring-native binding on the same logical words,
   measuring small-call tail latency, CPU and allocation per request, bulk
   throughput, copies, and time to recover or reclaim after a peer exits, with
   control latency reported while the data path is busy (critique 1;
-  VOX-DRAFT-critique-model-O4, VOX-DRAFT-critique-model-O12,
-  VOX-DRAFT-critique-model-O17).
+  VOX-O28, VOX-O36,
+  VOX-O41).
 - Remote procedure call and actor systems added to VOX-0001's Prior Art, and
-  Arrow and RFC 8746 to the Arrays Plan's (VOX-DRAFT-critique-model-O16,
-  VOX-DRAFT-critique-model-O18).
+  Arrow and RFC 8746 to the Arrays Plan's (VOX-O40,
+  VOX-O42).
 
 **Objections without evidence, held as seeds.**
 
@@ -1705,38 +1705,38 @@ for the steward and are not findings.
   only the encoding, Seed the words and completions, and carriers come and go;
   the encoding needs decades of stability and the word protocol room to grow.
   Critique 1's separation of the logical word from its bindings
-  (VOX-DRAFT-critique-model-O12) is the nearest finding.
+  (VOX-O36) is the nearest finding.
 - *A closed vocabulary of failure categories,* after gRPC's status codes, with
   the condition kept as detail beneath it, so that a remote caller can act on a
   failure without parsing a class name; critique 1's "stable public failure
-  codes" (VOX-DRAFT-critique-model-O15) is the nearest finding.
+  codes" (VOX-O39) is the nearest finding.
 - *Fuzzing the decoder,* differentially against a second implementation
-  (VOX-DRAFT-critique-model-O11), before the codec reads untrusted input.
+  (VOX-O35), before the codec reads untrusted input.
 - *Observability across images,* which none of the critics examined: trace or
   causality context carried in words, and how a person debugs a chain that
   failed in another image, though inspectability is an asset the model claims.
 
 **Bearing on the architecture record.** The record's own Vox model is not a
 target, but several findings reach it. The retry restarts VOX-D8 adopts are the
-record's completion design (§5), so VOX-DRAFT-critique-model-O1's objection
+record's completion design (§5), so VOX-O25's objection
 applies to it as written, and the record lists mid-chain recovery as an open
-debt (§8.8). Its §8.8 failure modes are VOX-DRAFT-critique-model-O2 at the
+debt (§8.8). Its §8.8 failure modes are VOX-O26 at the
 fabric's scale, and its delivery guarantees need the same distinction between
 link delivery and committed effects. Rule 3 of §7.7 is enforceable on Psyche
-and not in software (VOX-DRAFT-critique-model-O4), and should stay explicit.
+and not in software (VOX-O28), and should stay explicit.
 Its §1.2 claim that typed transport leaves "no API contract to keep
-synchronized" meets VOX-DRAFT-critique-model-O8 even with tags inline, unless
+synchronized" meets VOX-O32 even with tags inline, unless
 instances cross with an explicit versioning rule, which §5 also defers. Its
 rationale for the channel model in §2.3 and §5 is open to
-VOX-DRAFT-critique-model-O16. Adopting Vox's codes into the tag vocabulary of
-§3.2 would import VOX-DRAFT-critique-model-O12's coupling; preserving locality
+VOX-O40. Adopting Vox's codes into the tag vocabulary of
+§3.2 would import VOX-O36's coupling; preserving locality
 and scheduling work near buffers (§8.7 to §8.9) matters more than matching one
 software header to a hardware tag. Calling a test suite the hardware's "golden
-reference" (§11) invites VOX-DRAFT-critique-model-O11; critique 1 would use
+reference" (§11) invites VOX-O35; critique 1 would use
 §11's software reference to test semantics across reset and bindings, not make
 tag-number coincidence the criterion of correctness. Its word carries
 "references and capabilities" (§5), which Vox's does not
-(VOX-DRAFT-critique-model-O7). Its candidate of implicitly touched futures for
+(VOX-O31). Its candidate of implicitly touched futures for
 completions is the transparency the Note warns against. The operating
 system's Annals (PsycheOS §8.3) can keep identical claim bytes in storage and
 transit without freezing a transport envelope with them, and the strategy's
@@ -1756,12 +1756,12 @@ hardware advantage is claimed. No code was audited: no implementation (critique
 probes, and SPECOPS-0016 (critiques 2 and 3); neither Seed's code (critique 2)
 nor Origin's Impulse code (critique 3). Left outside as policy or scope: the
 Instances profile and its versioning; references to objects in another image
-(VOX-O15); the Impulse carrier beyond VOX-DRAFT-critique-model-O17 and VOX-O10;
+(VOX-O15); the Impulse carrier beyond VOX-O41 and VOX-O10;
 the socket carrier's authentication and cryptography (VOX-O9), where there is
 not yet a mechanism to attack; the choice of a handshake and the design of a
 distributed transaction protocol (critique 1); the versioning of vocabularies
-and formats (VOX-O18) beyond VOX-DRAFT-critique-model-O8 and
-VOX-DRAFT-critique-model-O10 (critique 3); the strategy documents' market
+and formats (VOX-O18) beyond VOX-O32 and
+VOX-O34 (critique 3); the strategy documents' market
 claims, which no document in this corpus could falsify (critique 2); the
 architecture record's model, which the commission made context, not a target;
 and the targets' conformance to Compass, which is `compass-review`'s work. The
@@ -1777,42 +1777,42 @@ Table: Each source finding, its severity in its critique, and where it is merged
 
 | Critique | Finding | Title, abridged | Severity | Merged into |
 |---|---|---|---|---|
-| 1 | 1 | A stopped chain is not a rolled-back transaction | high | VOX-DRAFT-critique-model-O1 |
-| 1 | 2 | Losing a completion does not prove that the work was lost | high | VOX-DRAFT-critique-model-O2 |
-| 1 | 3 | Blocking branch calls can exhaust the workers needed to answer them | high | VOX-DRAFT-critique-model-O3 |
-| 1 | 4 | Bounded queues and Datum counts do not bound admitted work | high | VOX-DRAFT-critique-model-O6 (bounds); VOX-DRAFT-critique-model-O9 (completions, chain admission) |
-| 1 | 5 | Access to a shared region is not proof of exclusive ownership | high | VOX-DRAFT-critique-model-O4 |
-| 1 | 6 | A recognized operation is not authority to perform it | high | VOX-DRAFT-critique-model-O7; its seed on public failure codes in VOX-DRAFT-critique-model-O15 |
-| 1 | 7 | Canonical bytes require a data model independent of the receiving Lisp | high | VOX-DRAFT-critique-model-O5 (integers, equivalence); VOX-DRAFT-critique-model-O10 (symbols); VOX-DRAFT-critique-model-O12 (tag mapping, a seed clause only, not counted in its severity) |
-| 1 | 8 | One codec does not version meanings or make replay deterministic | medium | VOX-DRAFT-critique-model-O8 |
-| 1 | 9 | Impulse's cancellation is more than a queued word naming an ID | medium | VOX-DRAFT-critique-model-O17 |
-| 1 | 10 | A common word does not require the same queue ABI and socket layout | medium | VOX-DRAFT-critique-model-O12 |
-| 1 | 11 | A typed array header is not a portable raw-array layout | medium | VOX-DRAFT-critique-model-O18 |
-| 1 | 12 | The production codec can wait; the independent reference should not | medium | VOX-DRAFT-critique-model-O11 |
-| 2 | 1 | A chain's partial application is neither reported nor compensated | high | VOX-DRAFT-critique-model-O1 (its "automatic retry" claim corrected there) |
-| 2 | 2 | The default carrier stalls under nested submission | high | VOX-DRAFT-critique-model-O3 |
-| 2 | 3 | The shared-memory carrier inherits a protection rule software cannot enforce | high | VOX-DRAFT-critique-model-O4 |
-| 2 | 4 | The canonical rules are written only where disagreement has been recorded | medium | VOX-DRAFT-critique-model-O5 (integers); VOX-DRAFT-critique-model-O13 (UTF-8) |
-| 2 | 5 | The word's width and the code table harden before the designs that need them | medium | VOX-DRAFT-critique-model-O12 |
-| 2 | 6 | The codec's schedule is another project's, and its substrate costs a second pass | medium | VOX-DRAFT-critique-model-O11 |
-| 2 | 7 | The failure detail's default discloses, and can hang the worker | medium | VOX-DRAFT-critique-model-O15 |
-| 2 | 8 | A completion no one awaits has no owner | medium | VOX-DRAFT-critique-model-O9 |
-| 2 | 9 | The in-image carrier's copies have no bulk relief | low | VOX-DRAFT-critique-model-O6 |
-| 3 | 1 | Datum carries plain data, not typed objects | high | VOX-DRAFT-critique-model-O8 |
-| 3 | 2 | The model has no account of partial failure | high | VOX-DRAFT-critique-model-O2 |
-| 3 | 3 | A chain cannot carry a commit | high | VOX-DRAFT-critique-model-O1 |
-| 3 | 4 | The reliability credited to the channel model comes from machinery left out | medium | VOX-DRAFT-critique-model-O16 |
-| 3 | 5 | One worker per endpoint deadlocks nested calls; nothing bounds a handler's time | medium | VOX-DRAFT-critique-model-O3 |
-| 3 | 6 | Authority has no place in a word | medium | VOX-DRAFT-critique-model-O7 |
-| 3 | 7 | The Datum limits bound counts, not size | medium | VOX-DRAFT-critique-model-O6 |
-| 3 | 8 | Symbol resolution depends on the receiver's registry, silently | medium | VOX-DRAFT-critique-model-O10 |
-| 3 | 9 | Type codes on Psyche's tag families carry one implementation's representation | medium | VOX-DRAFT-critique-model-O5 (integer boundary); VOX-DRAFT-critique-model-O12 (tag coupling) |
-| 3 | 10 | The format has no specification apart from its implementation | medium | VOX-DRAFT-critique-model-O11 |
-| 3 | 11 | Datum is defined by Lisp's types, not by what the wire can carry | medium | VOX-DRAFT-critique-model-O13 |
-| 3 | 12 | Datum refuses shared conses on a ground it accepts for strings | medium | VOX-DRAFT-critique-model-O14 |
-| 3 | 13 | The shared-memory carrier's precedent and one-paragraph threat model | low | VOX-DRAFT-critique-model-O4 |
-| 3 | 14 | The Arrays profile is designed without the de facto standard | low | VOX-DRAFT-critique-model-O18 |
-| 3 | 15 | One fixed-width word layout is chosen before the word's fields | low | VOX-DRAFT-critique-model-O12 |
+| 1 | 1 | A stopped chain is not a rolled-back transaction | high | VOX-O25 |
+| 1 | 2 | Losing a completion does not prove that the work was lost | high | VOX-O26 |
+| 1 | 3 | Blocking branch calls can exhaust the workers needed to answer them | high | VOX-O27 |
+| 1 | 4 | Bounded queues and Datum counts do not bound admitted work | high | VOX-O30 (bounds); VOX-O33 (completions, chain admission) |
+| 1 | 5 | Access to a shared region is not proof of exclusive ownership | high | VOX-O28 |
+| 1 | 6 | A recognized operation is not authority to perform it | high | VOX-O31; its seed on public failure codes in VOX-O39 |
+| 1 | 7 | Canonical bytes require a data model independent of the receiving Lisp | high | VOX-O29 (integers, equivalence); VOX-O34 (symbols); VOX-O36 (tag mapping, a seed clause only, not counted in its severity) |
+| 1 | 8 | One codec does not version meanings or make replay deterministic | medium | VOX-O32 |
+| 1 | 9 | Impulse's cancellation is more than a queued word naming an ID | medium | VOX-O41 |
+| 1 | 10 | A common word does not require the same queue ABI and socket layout | medium | VOX-O36 |
+| 1 | 11 | A typed array header is not a portable raw-array layout | medium | VOX-O42 |
+| 1 | 12 | The production codec can wait; the independent reference should not | medium | VOX-O35 |
+| 2 | 1 | A chain's partial application is neither reported nor compensated | high | VOX-O25 (its "automatic retry" claim corrected there) |
+| 2 | 2 | The default carrier stalls under nested submission | high | VOX-O27 |
+| 2 | 3 | The shared-memory carrier inherits a protection rule software cannot enforce | high | VOX-O28 |
+| 2 | 4 | The canonical rules are written only where disagreement has been recorded | medium | VOX-O29 (integers); VOX-O37 (UTF-8) |
+| 2 | 5 | The word's width and the code table harden before the designs that need them | medium | VOX-O36 |
+| 2 | 6 | The codec's schedule is another project's, and its substrate costs a second pass | medium | VOX-O35 |
+| 2 | 7 | The failure detail's default discloses, and can hang the worker | medium | VOX-O39 |
+| 2 | 8 | A completion no one awaits has no owner | medium | VOX-O33 |
+| 2 | 9 | The in-image carrier's copies have no bulk relief | low | VOX-O30 |
+| 3 | 1 | Datum carries plain data, not typed objects | high | VOX-O32 |
+| 3 | 2 | The model has no account of partial failure | high | VOX-O26 |
+| 3 | 3 | A chain cannot carry a commit | high | VOX-O25 |
+| 3 | 4 | The reliability credited to the channel model comes from machinery left out | medium | VOX-O40 |
+| 3 | 5 | One worker per endpoint deadlocks nested calls; nothing bounds a handler's time | medium | VOX-O27 |
+| 3 | 6 | Authority has no place in a word | medium | VOX-O31 |
+| 3 | 7 | The Datum limits bound counts, not size | medium | VOX-O30 |
+| 3 | 8 | Symbol resolution depends on the receiver's registry, silently | medium | VOX-O34 |
+| 3 | 9 | Type codes on Psyche's tag families carry one implementation's representation | medium | VOX-O29 (integer boundary); VOX-O36 (tag coupling) |
+| 3 | 10 | The format has no specification apart from its implementation | medium | VOX-O35 |
+| 3 | 11 | Datum is defined by Lisp's types, not by what the wire can carry | medium | VOX-O37 |
+| 3 | 12 | Datum refuses shared conses on a ground it accepts for strings | medium | VOX-O38 |
+| 3 | 13 | The shared-memory carrier's precedent and one-paragraph threat model | low | VOX-O28 |
+| 3 | 14 | The Arrays profile is designed without the de facto standard | low | VOX-O42 |
+| 3 | 15 | One fixed-width word layout is chosen before the word's fields | low | VOX-O36 |
 
 Table: Each source's seeds, proposals for later work, and unexamined points, and where this critique holds them.
 
@@ -1826,15 +1826,15 @@ Table: Each source's seeds, proposals for later work, and unexamined points, and
 | 1 | Bearing on Psyche, including §11's software reference | Synthesis, "Bearing on the architecture record" |
 | 1 | No implementation audited, carriers measured, IBM Z validation, or FPGA or capability-system review; no handshake or transaction protocol designed | Synthesis, "Not examined" |
 | 2 | Session identity and remote references, before the socket carrier's authentication (VOX-O9) | Synthesis, "Objections without evidence" (VOX-O15) |
-| 2 | Exactly-once delivery after a peer restart | VOX-DRAFT-critique-model-O2 |
+| 2 | Exactly-once delivery after a peer restart | VOX-O26 |
 | 2 | The printed reader's grammar check | Synthesis, "Objections without evidence" |
-| 2 | Chain submission when the queue fills partway | VOX-DRAFT-critique-model-O9 |
+| 2 | Chain submission when the queue fills partway | VOX-O33 |
 | 2 | Performance, the socket carrier's cryptography, SpecOps's internals, and Seed's code, unexamined | Synthesis, "Not examined" |
 | 2 | The strategy documents' market claims, unexamined | Synthesis, "Not examined" |
 | 3 | Cost | Synthesis, "Objections without evidence" |
 | 3 | Timing | Synthesis, "Objections without evidence" |
 | 3 | Fitness of the analogy | Synthesis, "Objections without evidence" |
-| 3 | The record's account of CORBA's failure (from its Synthesis) | VOX-DRAFT-critique-model-O16, relocated; Synthesis, "The steward's questions" |
+| 3 | The record's account of CORBA's failure (from its Synthesis) | VOX-O40, relocated; Synthesis, "The steward's questions" |
 | 3 | Origin's code, SpecOps's recursion design, and the hardware's feasibility, unexamined | Synthesis, "Not examined" |
 | 3 | Versioning (VOX-O18) beyond its two findings, unexamined | Synthesis, "Not examined" |
 | 3 | No fault outside the model beyond three known warnings | Synthesis, "Not examined" |
