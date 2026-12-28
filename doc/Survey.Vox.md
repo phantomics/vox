@@ -217,7 +217,7 @@ keys a message has, which kinds of value, which are required — and between
 versions of a vocabulary it removes nothing; most of the cost of designing JSON
 for each interface lies in the shape of each message, not in JSON's syntax.
 That schema is each operation's own to declare, and Vox gives it a place and a
-check (VOX-0002, VOX-DRAFT-foundation-D21; VOX-O32). Where
+check (VOX-0002, VOX-D21; VOX-O32). Where
 two images share the definitions of the classes they exchange, Vox can go
 further: the class itself is the schema on both sides, with its wire form
 declared in it, so that writing and reading cannot drift apart from each other
@@ -359,7 +359,7 @@ Table: The channel subsystem's parts and the Vox parts that descend from them.
   where it can be known. A channel program's engine completed or it did not,
   and the SCSW said which; a word sent to a peer that fails may have run,
   partly run, or never arrived, and the honest status is then that its outcome
-  is unknown (VOX-0002, VOX-DRAFT-foundation-D17; VOX-O26).
+  is unknown (VOX-0002, VOX-D17; VOX-O26).
 - **Independence from transport.** IBM's channel interface outlived bus-and-tag,
   ESCON, FICON, and PCIe without change to the programs above it, because those
   programs described work rather than mechanism (cited, §5). Vox's carriers —
@@ -434,7 +434,7 @@ resources are never backed out" (cited, IBM CICS TS 6.x: Synchronization
 points); a chain of words runs forward only, and when one fails the words
 before it have taken effect. A chain is therefore an ordered batch, not a
 commit (VOX-0002, VOX-D10), and how Seed's commit recovers is still to be
-designed (VOX-DRAFT-foundation-O6; VOX-O25).
+designed (VOX-O44; VOX-O25).
 
 ## Ontology sketch
 
@@ -517,7 +517,7 @@ argues otherwise (VOX-O42).
 image boundaries by name, never by an image-local class identifier (cited,
 §3.5). They are also Vox's nearest approach to the schema that Datum leaves to
 each interface (see "Motivation"). A plist's shape is declared beside the
-operation that takes it (VOX-0002, VOX-DRAFT-foundation-D21): a second
+operation that takes it (VOX-0002, VOX-D21): a second
 artifact, kept in step with the code that builds and reads the plist. A class
 is already one artifact with the code that uses it, and if its wire form is
 declared in the class itself, the class is a duplex codec — one declaration
@@ -568,7 +568,7 @@ does not. The design this suggests:
   is code from a peer, not data: it reaches whatever its language reaches, and
   loading it interns symbols as Datum never does (VOX-0002, VOX-D5), so it is
   decoded only for a peer whose word carries an authority to send code
-  (VOX-0002, VOX-DRAFT-foundation-D20).
+  (VOX-0002, VOX-D20).
 
 April's virtual arrays are the case in view. An April array value is often a
 tree of `varray` instances describing a computation not yet carried out: a
@@ -639,7 +639,7 @@ specifies (cited, §5):
   integer width, one float encoding, no optional forms — after deterministic
   CBOR. "Equal" is the format's own relation, not Lisp's `equal` or `equalp`:
   it distinguishes `3` from `3.0` and `0.0` from `-0.0`, as CBOR makes every
-  protocol state its choices (VOX-0002, VOX-DRAFT-foundation-D22). Canonical
+  protocol state its choices (VOX-0002, VOX-D22). Canonical
   bytes make payloads comparable and hashable, and make the bytes of Seed's
   event log deterministic; replaying an entry reproduces its meaning only under
   the same registry and handlers (see "Vox and Seed"). A canonical format must
@@ -675,7 +675,7 @@ against its original bytes, kept with it; it should not need to re-encode the
 value its own implementation materializes from them, which depends on that
 implementation and its registry. For that reason the encoding is to be
 specified before it is coded, and its golden encodings derived from the
-specification, not from the code (VOX-0002, VOX-DRAFT-foundation-D23;
+specification, not from the code (VOX-0002, VOX-D23;
 VOX-O35).
 
 Table: Provisional value kinds to receive type codes. Code values are not yet assigned (VOX-O1).
@@ -753,7 +753,7 @@ Meanwhile the encoding is specified, a corpus of encodings and refusals is
 derived from it by hand, and a walker is kept beside the codec as the
 specification's test oracle, not as a codec; what Vox needs of SpecOps is
 stated as properties tested, with a fallback if the release slips
-(VOX-DRAFT-foundation-D23).
+(VOX-D23).
 
 **What a canonical, untrusted format needs.** A decoder of Vox reads hostile
 input and must accept only canonical forms. It should refuse an LEB128 integer
@@ -830,11 +830,11 @@ Seed's branches meet Vox at the directions their Survey names (SEED-0009,
   carrier can report — a word refused, failed, or of unknown outcome — and not
   only for those one image produces; *A Note on Distributed Computing* argues
   that partial failure belongs in the interface, not in a carrier's quality of
-  service (cited; VOX-0002, VOX-DRAFT-foundation-D17;
+  service (cited; VOX-0002, VOX-D17;
   VOX-O26). A branch that calls another from inside its
   handler, as content branches call the clipboard and history branches, must
   not deadlock the carrier it calls through (VOX-0002,
-  VOX-DRAFT-foundation-D19; VOX-O27).
+  VOX-D19; VOX-O27).
 - **Cross-instance contact.** A remote request arrives as a Datum payload whose
   content is the plist a local adapter would have produced; the remote adapter
   validates it and passes it on.
@@ -872,7 +872,7 @@ guarantee. A vocabulary needs a definition, a place, and a check, and Vox now
 gives it one: an operation declares its payload's shape — its keys, the kinds
 of their values, which are required — and the serving endpoint checks it before
 the handler runs and reports it through `:describe`, after the `describe` that
-Impulse and Seed's branches answer (VOX-0002, VOX-DRAFT-foundation-D21;
+Impulse and Seed's branches answer (VOX-0002, VOX-D21;
 SEED-O118). Taking one vocabulary through an upgrade — operation and schema
 identifiers, defaults, a policy for unknown keys, old and new peers, migrated
 logs — is still to be shown.
@@ -894,7 +894,7 @@ with Vox:
   decide which calls a caller may retry and a log may replay (SEED-O109;
   VOX-O17). The Foundation Plan has each operation declare its class, and
   offers a retry only where the class makes it safe (VOX-0002,
-  VOX-DRAFT-foundation-D18).
+  VOX-D18).
 - **Versions** — of a format, apart from the version of what it carries
   (SEED-O111; VOX-O18).
 - **Bounds** — on a request's size and depth at each boundary (SEED-O116),
@@ -974,10 +974,10 @@ QUIC's receivers advertise windows over their transports (cited, RFC 9113; RFC
 things hold in both regimes. Credits prevent loss by overrun, not the failure
 of a node, which the record lists among the failure modes the design still owes
 (§8.8), so a completion must still be able to report that its outcome is
-unknown (VOX-0002, VOX-DRAFT-foundation-D17). And a gentler regime for delivery
+unknown (VOX-0002, VOX-D17). And a gentler regime for delivery
 is not a gentler one for trust: Vox traffic is authenticated on every link and
 encrypted when it leaves the box (cited, §7.7), so a word's authority is
-checked inside a domain as outside it (VOX-0002, VOX-DRAFT-foundation-D20).
+checked inside a domain as outside it (VOX-0002, VOX-D20).
 
 **Several paths.** The channel subsystem's availability came from its paths
 (see "What Vox keeps"), and Psyche plans the same for its fabric. A mesh node
@@ -1019,7 +1019,7 @@ and what became of each is then unknown: it may have run, partly run, or never
 started. A completion must be able to say so, as a status apart from failure,
 and a restart that resubmits is safe only for a word whose operation is safe,
 idempotent, or suppresses duplicates of its identifier (VOX-0002,
-VOX-DRAFT-foundation-D17, VOX-DRAFT-foundation-D18;
+VOX-D17, VOX-D18;
 VOX-O26). Every word carries a deadline, propagated to the
 calls a handler makes, after gRPC's (cited), and a completion that no one
 awaits must not hold its carrier (VOX-0002, VOX-D7). The architecture record's
@@ -1067,7 +1067,7 @@ dependencies of the record (cited, §5) — are later extensions (VOX-O19).
   the union of its handlers' authority. A word therefore carries an authority
   of its own, checked for each operation by the serving endpoint, so that the
   endpoint does not act as a confused deputy; authenticating the carrier says
-  only who is connected (VOX-0002, VOX-DRAFT-foundation-D20;
+  only who is connected (VOX-0002, VOX-D20;
   VOX-O31).
 - **A failure discloses a code, not internals.** A condition's class name and
   message can reveal what the caller should not see, and printing a message
@@ -1251,7 +1251,7 @@ Table: Vox deployment modes.
   software, not by its lineage.
 - **A chain is not a commit.** Words run forward only; when one fails, those
   before it have taken effect. Recovery is designed apart from chaining, with
-  Seed (VOX-DRAFT-foundation-O6).
+  Seed (VOX-O44).
 - **Partial failure is the substance of a protocol between processes.** On
   every carrier but the first, a word's outcome may be unknown, and no carrier
   can hide that; the interfaces are designed for it, not for the in-image
@@ -1496,7 +1496,7 @@ word, or an operation in an endpoint's table, declare its class, so that a
 carrier may retry a word after a lost completion and a log may replay only what
 is safe to repeat?
 
-**Resolution:** 2026-12-27 — resolved: VOX-DRAFT-foundation-D18 has operations
+**Resolution:** 2026-12-27 — resolved: VOX-D18 has operations
 declare their effect class.
 
 ### VOX-O18 — How are versions carried?
@@ -1516,7 +1516,7 @@ defining? How do chains relate to graphs of dependent words (cited, §5)?
 
 VOX-D10 answers this in part: chains are linear, ordered batches, and a word
 that does not succeed skips the words chained after it, while those before it
-keep their effect; how a commit recovers is VOX-DRAFT-foundation-O6.
+keep their effect; how a commit recovers is VOX-O44.
 Intermediate completions, chains held and resumed, and graphs of dependent
 words remain open.
 

@@ -40,20 +40,20 @@ decisions:
   - VOX-D14
   - VOX-D15
   - VOX-D16
-  - VOX-DRAFT-foundation-D17
-  - VOX-DRAFT-foundation-D18
-  - VOX-DRAFT-foundation-D19
-  - VOX-DRAFT-foundation-D20
-  - VOX-DRAFT-foundation-D21
-  - VOX-DRAFT-foundation-D22
-  - VOX-DRAFT-foundation-D23
+  - VOX-D17
+  - VOX-D18
+  - VOX-D19
+  - VOX-D20
+  - VOX-D21
+  - VOX-D22
+  - VOX-D23
 open-questions:
   - VOX-O20
   - VOX-O21
   - VOX-O22
   - VOX-O23
   - VOX-O24
-  - VOX-DRAFT-foundation-O6
+  - VOX-O44
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
     locator:  ~/src/chat/PsycheArchitecture.md, §3.2, §3.8, §5, §11
@@ -192,10 +192,10 @@ one image, and the in-image carrier, while SpecOps completes its
 demonstrations and builds recursion; then the codec, built directly on
 SpecOps 0.3.0, with Vox's Datum values as a test format of recursion. Vox
 writes no walker of its own as a codec; the small walker kept as the
-specification's test oracle (VOX-DRAFT-foundation-D23) is not one, and is
+specification's test oracle (VOX-D23) is not one, and is
 never used to carry words. What SpecOps must give the codec is stated as
 tested properties, not as a release number, and a fallback is written if the
-release slips or its recursion falls short of them (VOX-DRAFT-foundation-D23).
+release slips or its recursion falls short of them (VOX-D23).
 This answers VOX-O5, and SPECOPS-O65 from Vox's side.
 **Alternatives:** A walker first, moved to recursive manifests later (not
 taken: it would be written twice); a joint design of recursion now (not taken:
@@ -235,7 +235,7 @@ lists, and general vectors, as trees, bounded in depth, length, and total size
 against the Datum profile accepts integers, ratios, single and double floats,
 characters, strings, keywords, `T`, `NIL`, symbols of registered packages,
 symbol descriptors (VOX-D5), proper lists, and general vectors, as Datum's
-value model defines them (VOX-DRAFT-foundation-D22), and refuses everything
+value model defines them (VOX-D22), and refuses everything
 else: functions, streams, structures and instances, hash tables, improper
 lists, specialized arrays other than strings, and characters that are not
 Unicode scalar values, with any string that holds one. A cycle is refused
@@ -314,7 +314,7 @@ package, any other only if its package is registered and the symbol is external
 in it — and packages are named by their names, never their nicknames. A symbol
 that does not resolve, a keyword the receiver lacks among them, fails closed:
 the word is refused before its handler runs, unless the operation declares that
-its payload accepts descriptors (VOX-DRAFT-foundation-D21), in which case the
+its payload accepts descriptors (VOX-D21), in which case the
 symbol arrives as a descriptor. A payload's meaning therefore depends on the
 receiver's registry, and a log that must reproduce that meaning records the
 registry under which each entry was decoded, or keeps descriptors only. This
@@ -338,13 +338,13 @@ nothing collects, Erlang's atom table).
 extensible families (VOX-0001, "Why the substrate fits"), and a name from
 outside the image should select code only through a table the receiver keeps
 (SEED-0026, "Security Considerations").
-**Decision:** A word carries an identifier (VOX-DRAFT-foundation-D17), an
+**Decision:** A word carries an identifier (VOX-D17), an
 operation named by a keyword, a Datum payload, a list of buffer references, a
-deadline (VOX-DRAFT-foundation-D19), an authority (VOX-DRAFT-foundation-D20),
+deadline (VOX-D19), an authority (VOX-D20),
 and flags, the chain flag first among them. An endpoint keeps an operation
 table from keywords to handlers, filled by `define-operation`, which also
-records each operation's effect class (VOX-DRAFT-foundation-D18), its
-payload's shape (VOX-DRAFT-foundation-D21), and the authority it requires; a
+records each operation's effect class (VOX-D18), its
+payload's shape (VOX-D21), and the authority it requires; a
 word whose operation is not in the serving endpoint's table is refused and
 runs nothing. A carrier connects a submitting endpoint to a serving one
 through a queue pair. A completion records the word it completes, a status, a
@@ -386,7 +386,7 @@ optional timeout, and returns its result or signals its failure.
 `vox-resolved-p` tests a completion without waiting. `vox-cancel` withdraws a
 word that has not started, which then completes with the status `:cancelled`;
 a word already running finishes, and `vox-cancel` returns false. Only the
-endpoint that submitted a word may cancel it (VOX-DRAFT-foundation-D20). A
+endpoint that submitted a word may cancel it (VOX-D20). A
 timeout in `vox-await` signals `vox-timeout`, with the restarts `wait-again`
 and `abort`; `abort` abandons the completion — the word is not withdrawn,
 unless the caller cancels it, and its result is discarded when it arrives.
@@ -424,14 +424,14 @@ endpoint that chooses to, through a generic function whose default discloses
 nothing more; one that discloses prints the message under a handler that falls
 back to the class name if printing signals, and within a bound on the message's
 length. This answers VOX-O22. A word refused before it runs
-(VOX-DRAFT-foundation-D17) carries the same detail, with the code of its
+(VOX-D17) carries the same detail, with the code of its
 refusal. `vox-await` on a completion that failed, was refused, or ended with
 its outcome unknown signals `vox-remote-error`, carrying the detail and the
 status, with the restarts `retry-submission`, `use-value`, and `abort` — the
 record's restarts (cited, §5), with the standard `use-value` in place of
 `use-partial-result`, since a failed word in this Plan returns no partial
 result. Retrying is the caller's choice, and `retry-submission` is offered only
-where the operation's effect class makes it safe (VOX-DRAFT-foundation-D18); a
+where the operation's effect class makes it safe (VOX-D18); a
 carrier never retries by itself. This answers VOX-O16 for the first carrier;
 restarts held open by the failing endpoint may be added later.
 **Alternatives:** Restarts held open by the failing endpoint, as Swank's
@@ -458,7 +458,7 @@ queue between two endpoints. The serving endpoint runs a bounded set of worker
 threads, one by default, which take words in order, run their handlers, and
 write their completions; completions are delivered in the order words finish. A
 word a handler submits within the call it serves runs as
-VOX-DRAFT-foundation-D19 says, so that nested calls cannot exhaust the workers.
+VOX-D19 says, so that nested calls cannot exhaust the workers.
 A full submission queue makes `vox-submit` wait, within the timeout it is given
 (VOX-D7, VOX-O23). An endpoint catches every `error` a handler signals and
 turns it into a failure (VOX-D8). A condition that is not an error, such as
@@ -499,7 +499,7 @@ have taken effect, as their completions say, and the word that ended the chain
 may have changed state before it signalled. A caller that submits a chain of
 effects reads its completions to learn what was applied, and reconciles it
 itself, or through a commit whose recovery is still to be designed
-(VOX-DRAFT-foundation-O6). A chained word cannot use an earlier word's result:
+(VOX-O44). A chained word cannot use an earlier word's result:
 buffer references pass through unchanged. Intermediate completions, chains
 held and resumed, and graphs of dependent words (cited, §5) are later work.
 This answers VOX-O19 in part.
@@ -508,7 +508,7 @@ steps usually depend on its earlier ones, as Seed's effects do); chains left
 to the caller (not taken: chaining is the channel model's saving of round
 trips); a policy chosen for each chain — sever, continue, or compensate — and
 compensating words run in reverse when a later one fails, after *Sagas*
-(cited) (deferred to VOX-DRAFT-foundation-O6: compensation is a commit
+(cited) (deferred to VOX-O44: compensation is a commit
 protocol, which belongs with Seed's).
 
 ### VOX-D11 — The Datum profile's limits have defaults, and an endpoint may tighten them
@@ -546,7 +546,7 @@ nibble — heap-reference types, immediates and system types, instance headers �
 but assigns no values, and reserves system-type subtypes for Vox word
 descriptors and exchange-buffer tokens (cited, §3.2; VOX-O1).
 **Decision:** Vox assigns one-byte type codes for the value kinds of Datum's
-value model (VOX-DRAFT-foundation-D22), laid out on the record's nibbles:
+value model (VOX-D22), laid out on the record's nibbles:
 kinds the record treats as immediates or system types under upper nibbles 8 to
 B, heap-reference kinds under 0 to 7, and no codes under C to F, which hold
 instance headers. An integer is one kind with two codes, one for integers that
@@ -554,7 +554,7 @@ are not negative and one for negative integers, each followed by a magnitude in
 minimal LEB128, the negative code writing −1 − n as CBOR's major type 1 does
 (cited, RFC 8949), so that every integer has exactly one encoding whatever its
 size and whatever an implementation's fixnum range. The codes are assigned in
-the specification of the encoding (VOX-DRAFT-foundation-D23), once the value
+the specification of the encoding (VOX-D23), once the value
 model is closed, and are one table in Vox's source. The mapping from wire codes
 to Psyche's tag families is a second table, in the promised Reference, so that
 each can change without the other; whether a value is a fixnum or a bignum is
@@ -618,7 +618,7 @@ means — is specified apart from any binding of it to bytes, and the fixed part
 reserves room for a version and for the length of an extension. The width
 stays provisional, and nothing is fixed by use, until the word's fields are
 listed (VOX-O21, VOX-O11), the deadline and authority among them
-(VOX-DRAFT-foundation-D19, VOX-DRAFT-foundation-D20), and the shared-memory
+(VOX-D19, VOX-D20), and the shared-memory
 carrier's Plan has designed its queue's entry, with which the width is then
 settled; that Plan compares one fixed layout with a binding native to its ring
 and a length-delimited binding on streams, on the same calls. This answers
@@ -677,8 +677,8 @@ any effect runs, and once the chain is submitted nothing is undone. The example
 demonstrates a chain whose third word fails after the first two have taken
 effect — what its completions report, how the application reconciles it, and
 that `retry-submission` is offered only for the words whose effect class allows
-it (VOX-DRAFT-foundation-D18) — so that it does not teach a recovery it cannot
-supply. How a commit recovers is VOX-DRAFT-foundation-O6. Seed's own Plan
+it (VOX-D18) — so that it does not teach a recovery it cannot
+supply. How a commit recovers is VOX-O44. Seed's own Plan
 adopts them and writes the `grow` adapter. Seed may later take the executor and
 adapter over; Vox's example then remains as a historical artifact that Vox's
 own tests use.
@@ -686,7 +686,7 @@ own tests use.
 acceptance test (not taken: the adapter is Seed's code); everything left to
 Seed (not taken: the executor is the first test of chains).
 
-### VOX-DRAFT-foundation-D17 — A word's outcome may be unknown, and its identifier suppresses duplicates where an operation promises it
+### VOX-D17 — A word's outcome may be unknown, and its identifier suppresses duplicates where an operation promises it
 
 **Status:** Proposed
 **Context:** On every carrier after the first, the commonest bad outcome is
@@ -716,7 +716,7 @@ identifier is assigned by the submitting endpoint and is unique among the
 words that endpoint has submitted while it lives. A serving endpoint
 suppresses a second word with the same identifier from the same submitter only
 where the operation declares that it does, with how long identifiers are
-remembered (VOX-DRAFT-foundation-D18); Vox does not require every operation to
+remembered (VOX-D18); Vox does not require every operation to
 promise it, and an endpoint that does across its own restarts keeps the record
 of what it ran consistent with the effect. A restart that asks the serving
 endpoint what became of a word whose outcome is unknown belongs to the carriers
@@ -729,7 +729,7 @@ leaving the request's lifecycle to the socket carrier's Plan (not taken: the
 statuses are part of the interface this Plan fixes, and "Handlers do not
 change" holds only if the outcomes they report are named from the start).
 
-### VOX-DRAFT-foundation-D18 — Operations declare their effect class, and a retry follows it
+### VOX-D18 — Operations declare their effect class, and a retry follows it
 
 **Status:** Proposed
 **Context:** Origin's ladder of effects — safe, idempotent, effecting —
@@ -745,7 +745,7 @@ protocol instead of being made with it (VOX-O25).
 has its effect once however often it runs; or `:effecting`. An operation that
 declares none is `:effecting`. An effecting operation may further declare that
 its endpoint suppresses duplicates of a word's identifier, and for how long
-(VOX-DRAFT-foundation-D17). The serving endpoint's table holds the class, and
+(VOX-D17). The serving endpoint's table holds the class, and
 a completion carries it. `vox-remote-error` offers `retry-submission` for a
 word that was refused, since it did not run; for a safe or idempotent word; and
 for an effecting word whose operation suppresses duplicates, which is
@@ -761,7 +761,7 @@ answering for a repeated effect (not taken: VOX-D8's first version, the
 unsafe default); classes deferred until a carrier can lose words (not taken:
 the conformance suite would fix the restarts first).
 
-### VOX-DRAFT-foundation-D19 — A handler's call to its own endpoint runs inline, every word has a deadline, and a call cycle is refused
+### VOX-D19 — A handler's call to its own endpoint runs inline, every word has a deadline, and a call cycle is refused
 
 **Status:** Proposed
 **Context:** Seed's branches call one another through `grow` from inside their
@@ -780,7 +780,7 @@ and propagates it to the calls it makes (cited, gRPC: Deadlines).
 **Decision:** Each word carries a deadline, an absolute time the submitter
 sets, or by default one the carrier gives, and, for a word a handler submits,
 no later than the deadline of the word that handler serves. A handler reads its
-word's deadline from its call context (VOX-DRAFT-foundation-D20), and
+word's deadline from its call context (VOX-D20), and
 `vox-await` in a handler waits no longer than it. A word whose deadline has
 passed before it starts is refused with the code `:deadline-exceeded` (VOX-D8).
 A carrier does not interrupt a running handler, which Common Lisp cannot do
@@ -806,7 +806,7 @@ without removing it); deadlock detection by a supervisor (not taken: in one
 image the call context makes it unnecessary, and between images refusal reports
 the cause at once).
 
-### VOX-DRAFT-foundation-D20 — A word carries authority, and the serving endpoint decides each operation's authority in a call context
+### VOX-D20 — A word carries authority, and the serving endpoint decides each operation's authority in a call context
 
 **Status:** Proposed
 **Context:** An operation table answers what can run, not for whom or on which
@@ -826,7 +826,7 @@ presents, such as a token, and later a reference to a capability; it is empty
 in the in-image stage unless the submitter supplies one. For each word, the
 serving endpoint builds a call context: the submitting endpoint as the carrier
 names it, the word's authority, its deadline, and the endpoints the call has
-passed through (VOX-DRAFT-foundation-D19). The context is bound while the
+passed through (VOX-D19). The context is bound while the
 handler runs and is read with `vox-context`. `define-operation` may declare
 the authority an operation requires. Before the payload's shape is checked, the
 endpoint calls an authorization generic function with the context and the
@@ -843,7 +843,7 @@ written now would assume the endpoint's authority); capabilities now (not
 taken: their form waits on the operating system's capability service and
 VOX-O15; the field is the place they will occupy).
 
-### VOX-DRAFT-foundation-D21 — Operations declare the shape of their payloads, checked before the handler runs
+### VOX-D21 — Operations declare the shape of their payloads, checked before the handler runs
 
 **Status:** Proposed
 **Context:** Under the Datum profile a program's types do not cross: they are
@@ -882,7 +882,7 @@ profile, which follows Arrays and makes the class its own codec; shapes serve
 plists until then); closed shapes only (not taken: an upgrade would need a
 new operation for every added key).
 
-### VOX-DRAFT-foundation-D22 — Datum's values and their equality are defined by the format, not by an implementation's types
+### VOX-D22 — Datum's values and their equality are defined by the format, not by an implementation's types
 
 **Status:** Proposed
 **Context:** VOX-0001 promises that "Equal values encode to identical bytes",
@@ -919,7 +919,7 @@ and the hosted languages must agree with the bytes without running this
 library); any character an implementation has (not taken: UTF-8 cannot carry a
 surrogate).
 
-### VOX-DRAFT-foundation-D23 — The encoding is specified before it is coded, and tested against a corpus derived by hand
+### VOX-D23 — The encoding is specified before it is coded, and tested against a corpus derived by hand
 
 **Status:** Proposed
 **Context:** A file of encodings produced by an implementation records what it
@@ -935,7 +935,7 @@ waits on release 0.3.0, coordinated so far by the steward's sequencing alone,
 with no fallback written (VOX-O35).
 **Decision:** Before the codec is coded, a Spec of the Datum encoding, in
 Compass's `Spec` genre with the requirement language of RFC 2119, states
-Datum's value model (VOX-DRAFT-foundation-D22), its type codes (VOX-D12), the
+Datum's value model (VOX-D22), its type codes (VOX-D12), the
 canonical rules for writing and reading (VOX-D13, VOX-D15), and the limits
 (VOX-D11). The golden encodings are derived from the Spec, not from the code.
 Now, while SpecOps builds recursion, a corpus is derived from the Spec by hand:
@@ -1031,19 +1031,19 @@ one case that never fails. The suite therefore has a **fault-injecting
 carrier**, wrapping another, that drops, delays, duplicates, and reorders
 words and completions, ends a peer, and loses a word before admission and
 after its effect but before its completion, so that every status of
-VOX-DRAFT-foundation-D17 is exercised and each later carrier is held to it
+VOX-D17 is exercised and each later carrier is held to it
 before its interfaces are frozen. The suite also tests, on worker threads and
 never in immediate mode: nested calls, calls in a cycle, and call graphs across
-several endpoints and carriers (VOX-DRAFT-foundation-D19); a worker lost in a
+several endpoints and carriers (VOX-D19); a worker lost in a
 handler (VOX-D9); unawaited and abandoned completions, and chains that do not
-fit (VOX-D7); retries by effect class (VOX-DRAFT-foundation-D18); and
+fit (VOX-D7); retries by effect class (VOX-D18); and
 authorization of operations, objects, buffers, and cancellation apart
-(VOX-DRAFT-foundation-D20).
+(VOX-D20).
 
 ## The codec's step
 
 The Spec of the encoding and its corpus come first, written while SpecOps
-builds recursion (VOX-DRAFT-foundation-D23). When SpecOps 0.3.0 is released,
+builds recursion (VOX-D23). When SpecOps 0.3.0 is released,
 and has the properties that decision lists, the codec is built on it (VOX-D1):
 
 - Vox's manifests for the frame, the word, the completion, the array header,
@@ -1073,7 +1073,7 @@ and has the properties that decision lists, the codec is built on it (VOX-D1):
 
 - **Not in this Plan:** the Arrays profile; the shared-memory and socket
   carriers; the Instances profile and its decoder registry; authentication;
-  how a commit recovers (VOX-DRAFT-foundation-O6); intermediate completions,
+  how a commit recovers (VOX-O44); intermediate completions,
   chains held and resumed, and graphs of dependent words; the Impulse carrier;
   the controller simulator. Each needs a Plan of its own, the Arrays profile
   and the shared-memory carrier first. The shared-memory carrier's Plan
@@ -1089,7 +1089,7 @@ and has the properties that decision lists, the codec is built on it (VOX-D1):
 - **Seed's adoption** — the `grow` adapter and Seed's use of the executor — is
   Seed's work (VOX-D16).
 - **Risks.** The codec waits on SpecOps's schedule; the Spec, its corpus, and a
-  written fallback bound the wait (VOX-DRAFT-foundation-D23). Provisional
+  written fallback bound the wait (VOX-D23). Provisional
   codes, widths, and limits may harden by use before they are reviewed; the
   format stays version 0, and no signed or stored data is written under it,
   until it is frozen. The in-image carrier may come to differ from later ones
@@ -1151,7 +1151,7 @@ worker and its carrier?
 **Resolution:** 2026-12-27 — resolved: VOX-D9 catches every error; other serious
 conditions end the worker, and its word ends as :unknown.
 
-### VOX-DRAFT-foundation-O6 — How does a commit recover when a chain of effects fails partway?
+### VOX-O44 — How does a commit recover when a chain of effects fails partway?
 
 A chain is an ordered batch (VOX-D10): when a word fails, the words before it
 have taken effect and nothing is undone. Seed's transaction stage undoes only
@@ -1178,29 +1178,29 @@ Table: Prior systems and what this plan draws from each.
 | IBM's channel subsystem | Words as descriptors carried out by another engine; command chaining; status apart from detail. Not its availability, which came from path management, reconnection, and dedicated processors that a carrier does not have |
 | Impulse (ORIGIN-0006) | Failures as data, every request answered; a hardened reader for the printed form; keyword-only symbols as the stricter alternative |
 | Erlang/OTP | Messages copied between process heaps even within one node, so that no process shares another's data — except binaries over 64 bytes, which are reference-counted and shared between processes, a precedent for passing bulk data by reference as exchange buffers do |
-| CICS syncpoint and re-frame's effects | Effects queued as data during a transaction and carried out at its commit, as Seed's executor does (SEED-0009). Not CICS's recovery — recoverable resources backed out together and a failed commit retried — which a chain does not have (VOX-D10; VOX-DRAFT-foundation-O6) |
+| CICS syncpoint and re-frame's effects | Effects queued as data during a transaction and carried out at its commit, as Seed's executor does (SEED-0009). Not CICS's recovery — recoverable resources backed out together and a failed commit retried — which a chain does not have (VOX-D10; VOX-O44) |
 | NVMe and io_uring | Submission and completion queues as the carrier's shape |
 | Cap'n Proto | A default limit of 64 on nesting, and a bound on the total data read |
 | lparallel | Its queues, and a kernel of worker threads fed from a queue, as the in-image carrier's workers are |
 | ChanL | Channels between threads, bounded or not, whose senders wait when a bounded channel is full, as a full submission queue makes `vox-submit` wait |
 | SBCL's `sb-concurrency` | Lock-free queues and mailboxes on one implementation, a measure of what a portable carrier on `bt2` gives up |
-| Remote procedure call, and *A Note on Distributed Computing* | What Vox's words are on any carrier but the first: calls to another process, whose partial failure belongs in the interface, and whose retries need request identifiers (VOX-DRAFT-foundation-D17) |
+| Remote procedure call, and *A Note on Distributed Computing* | What Vox's words are on any carrier but the first: calls to another process, whose partial failure belongs in the interface, and whose retries need request identifiers (VOX-D17) |
 | NFSv4.1's sessions | Exactly-once execution through a reply cache kept by slot and sequence, and persisted only where the server promises it: duplicate suppression as a promise an operation makes, not a property of every call |
-| gRPC | Deadlines carried with a call and propagated to the calls it makes (VOX-DRAFT-foundation-D19); a closed set of status codes, with detail apart (VOX-D8) |
-| *Sagas* | Compensating actions run in reverse, one of the alternatives for a commit (VOX-DRAFT-foundation-O6) |
-| *The Confused Deputy* and capability systems | Authority carried with a request, not held by the program that serves it (VOX-DRAFT-foundation-D20) |
-| CBOR's deterministic encoding | One integer kind for each sign, written in the shortest form, and the rules a protocol must state for equality (VOX-D12, VOX-DRAFT-foundation-D22); the binding the Spec is compared with (VOX-DRAFT-foundation-D23) |
+| gRPC | Deadlines carried with a call and propagated to the calls it makes (VOX-D19); a closed set of status codes, with detail apart (VOX-D8) |
+| *Sagas* | Compensating actions run in reverse, one of the alternatives for a commit (VOX-O44) |
+| *The Confused Deputy* and capability systems | Authority carried with a request, not held by the program that serves it (VOX-D20) |
+| CBOR's deterministic encoding | One integer kind for each sign, written in the shortest form, and the rules a protocol must state for equality (VOX-D12, VOX-D22); the binding the Spec is compared with (VOX-D23) |
 
 ## Roadmap
 
 1. **Scaffold** (VOX-D2): the systems, packages, Square's test
    layout, and `test-op`.
 2. **Datum in the image** (VOX-D3, VOX-D4, VOX-D5, VOX-D11,
-   VOX-DRAFT-foundation-D22): profiles and limits, `check-datum`,
+   VOX-D22): profiles and limits, `check-datum`,
    `copy-datum`, the registry and symbol descriptors, Datum's equality, and
    their conditions, with tests of every refusal.
-3. **The in-image carrier** (VOX-D6 to VOX-D10, VOX-DRAFT-foundation-D17 to
-   VOX-DRAFT-foundation-D21): words, endpoints and operation tables, effect
+3. **The in-image carrier** (VOX-D6 to VOX-D10, VOX-D17 to
+   VOX-D21): words, endpoints and operation tables, effect
    classes, payload shapes and `:describe`, call contexts, authorization, and
    deadlines; completions and their statuses, `vox-submit` and its companions,
    failures as data, chains, nested calls, the supervisor, immediate mode, and
@@ -1211,20 +1211,20 @@ Table: Prior systems and what this plan draws from each.
    passes with faults injected: what a chain is, what an unknown outcome is,
    what bounds work, and who can make progress when a worker, caller, or peer
    goes away are settled and tested.
-5. **The Spec of the encoding and its corpus** (VOX-DRAFT-foundation-D22,
-   VOX-DRAFT-foundation-D23, VOX-D12): written in Vox alongside step 6, with
+5. **The Spec of the encoding and its corpus** (VOX-D22,
+   VOX-D23, VOX-D12): written in Vox alongside step 6, with
    the walker kept as its oracle.
 6. **SpecOps's recursion**, in SpecOps: its remaining demonstrations, then
    release 0.3.0, with SPECOPS-O62 and SPECOPS-O67 settled (VOX-D15) and the
-   properties of VOX-DRAFT-foundation-D23 tested, or the fallback that decision
+   properties of VOX-D23 tested, or the fallback that decision
    names.
-7. **The codec** (VOX-D1, VOX-D12 to VOX-D15, VOX-DRAFT-foundation-D23):
+7. **The codec** (VOX-D1, VOX-D12 to VOX-D15, VOX-D23):
    manifests, encoder, decoder, printed form, golden encodings, and the
    loopback carrier. Before durable bytes are written, the value model is
    settled and verified independently: golden encodings from the Spec, checked
    by more than one implementation and under differing registries, and the
    comparison with deterministic CBOR recorded.
-8. **The next Plans:** a Plan for commit, with Seed (VOX-DRAFT-foundation-O6);
+8. **The next Plans:** a Plan for commit, with Seed (VOX-O44);
    the Arrays profile, which surveys Apache Arrow (cited) and adopts its
    alignment and buffer layout unless a measured reason argues otherwise; and
    the shared-memory carrier, after its threat model and a small carrier
