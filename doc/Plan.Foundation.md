@@ -877,9 +877,10 @@ each operation's schema is declared and checked.
 this Plan, which moved the per-interface schema into plists nothing declares);
 a schema language from outside Lisp, such as JSON Schema or Protocol Buffers
 (not taken: a shape should itself be Datum, written beside the handler);
-types as CLOS classes carried whole (not taken: that is the Instances profile,
-deferred until a consumer needs it); closed shapes only (not taken: an
-upgrade would need a new operation for every added key).
+types as CLOS classes carried whole (not taken now: that is the Instances
+profile, which follows Arrays and makes the class its own codec; shapes serve
+plists until then); closed shapes only (not taken: an upgrade would need a
+new operation for every added key).
 
 ### VOX-DRAFT-foundation-D22 — Datum's values and their equality are defined by the format, not by an implementation's types
 
