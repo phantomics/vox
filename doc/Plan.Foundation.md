@@ -688,7 +688,7 @@ Seed (not taken: the executor is the first test of chains).
 
 ### VOX-D17 — A word's outcome may be unknown, and its identifier suppresses duplicates where an operation promises it
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** On every carrier after the first, the commonest bad outcome is
 that the caller cannot know what happened: a word may have run, partly run, or
 never arrived, and a caller that has lost the connection sees the same evidence
@@ -731,7 +731,7 @@ change" holds only if the outcomes they report are named from the start).
 
 ### VOX-D18 — Operations declare their effect class, and a retry follows it
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Origin's ladder of effects — safe, idempotent, effecting —
 decides which requests may be retried, replayed, or issued automatically
 (SEED-O109; VOX-O17). VOX-D8 offered `retry-submission` on every failure, and
@@ -763,7 +763,7 @@ the conformance suite would fix the restarts first).
 
 ### VOX-D19 — A handler's call to its own endpoint runs inline, every word has a deadline, and a call cycle is refused
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Seed's branches call one another through `grow` from inside their
 handlers, as content branches call the clipboard and history branches
 (SEED-0009, "Clipboard and history as branches"), and `grow` reaches the
@@ -808,7 +808,7 @@ the cause at once).
 
 ### VOX-D20 — A word carries authority, and the serving endpoint decides each operation's authority in a call context
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** An operation table answers what can run, not for whom or on which
 object. An endpoint that serves several peers holds the union of the authority
 its handlers need, and a word that arrives with no authority of its own makes
@@ -845,7 +845,7 @@ VOX-O15; the field is the place they will occupy).
 
 ### VOX-D21 — Operations declare the shape of their payloads, checked before the handler runs
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** Under the Datum profile a program's types do not cross: they are
 taken apart into keyword lists and rebuilt by code written for each operation.
 Vox fixes the syntax of the plist and left its schema — which keys, which kinds
@@ -884,7 +884,7 @@ new operation for every added key).
 
 ### VOX-D22 — Datum's values and their equality are defined by the format, not by an implementation's types
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** VOX-0001 promises that "Equal values encode to identical bytes",
 so that payloads are comparable, hashable, and replayable, and that canonical
 bytes outlive their writers in signed claims ("The encoding"). But "equal" was
@@ -921,7 +921,7 @@ surrogate).
 
 ### VOX-D23 — The encoding is specified before it is coded, and tested against a corpus derived by hand
 
-**Status:** Proposed
+**Status:** Accepted
 **Context:** A file of encodings produced by an implementation records what it
 does, mistakes included; it is not a document against which the
 implementation can be found wrong, and a loopback carrier can agree with itself
