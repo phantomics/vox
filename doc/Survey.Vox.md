@@ -52,13 +52,13 @@ open-questions:
   - VOX-DRAFT-vox-O20
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
-    locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §6.2, §7.7, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D37, D48; O20, O24, O25, O28, O32
+    locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §6.2, §7.7, §8.3, §8.4, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D35, D37, D48; O20, O24, O25, O28, O32
     external: true
   - title:    The Psyche Operating System (name pending)
     locator:  ~/src/chat/PsycheOS.md, §4, §7.1, §7.3, §7.12, §7.14, §8.3
     external: true
   - title:    "Strategic Positioning: Psyche in the Computing Ecosystem"
-    locator:  ~/src/chat/PsycheStrategy.md, §4.2, §10.5, §10.9
+    locator:  "~/src/chat/PsycheStrategy.md, §4.2 (correctness through coincidence), §4.7 (coincidence removes drift, not error), §10.5, §10.6 (coincidence ends where a language's reach ends — serde, Pydantic), §10.9"
     external: true
   - title:    z/Architecture Principles of Operation (SA22-7832)
     locator:  "chapters I/O Overview, Basic I/O Functions, and I/O Interruptions: the format-0 and format-1 CCW, command and data chaining, transfer in channel, program-controlled interruption, suspend and resume, the ORB and START SUBCHANNEL, the SCSW, and transport mode; chapter 1, 'Input and Output': path management ('manages any busy conditions'), dynamic reconnection, and a device accessible by 'as many as eight different channel paths'"
@@ -125,6 +125,15 @@ cites:
     external: true
   - title:    "UTF-8, a transformation format of ISO 10646 (RFC 3629)"
     locator:  "§3: the prohibition of U+D800 to U+DFFF, and the decoder's duty to refuse invalid sequences"
+    external: true
+  - title:    April
+    locator:  "~/src/lisp/april at 9e07b09: varray/base.lisp (the class varray, its shape, generator, and prototype slots, and the metaclass va-class), varray/calculate.lisp (vader-calculate and its function slot), varray/composed.lisp (vader-composing and its left and right operands)"
+    external: true
+  - title:    "HTTP/2 (RFC 9113)"
+    locator:  "§5.2 Flow Control: credit-based windows advertised by the receiver, over TCP"
+    external: true
+  - title:    "QUIC: A UDP-Based Multiplexed and Secure Transport (RFC 9000)"
+    locator:  "§4 Flow Control: limits advertised by the receiver for each stream and connection"
     external: true
   - title:    "F_GET_SEALS(2const), Linux man-pages"
     locator:  "man7.org: F_SEAL_WRITE fails with EBUSY while a writable shared mapping exists; F_SEAL_FUTURE_WRITE leaves earlier writable mappings in effect"
@@ -208,13 +217,18 @@ keys a message has, which kinds of value, which are required — and between
 versions of a vocabulary it removes nothing; most of the cost of designing JSON
 for each interface lies in the shape of each message, not in JSON's syntax.
 That schema is each operation's own to declare, and Vox gives it a place and a
-check (VOX-0002, VOX-DRAFT-foundation-D21; VOX-DRAFT-critique-model-O8). The
-program's strategy counts "Vox on commodity machines" as one of its staged
-exams, of value even if no Psyche hardware follows: "a typed wire protocol
-usable without Psyche hardware" (cited, PsycheStrategy §10.5, §10.9). Since
-interoperation with foreign systems is not a goal (see "Honest Limits"), that
-value rests on adoption within the program's own projects, of which Seed's
-production use is the first.
+check (VOX-0002, VOX-DRAFT-foundation-D21; VOX-DRAFT-critique-model-O8). Where
+two images share the definitions of the classes they exchange, Vox can go
+further: the class itself is the schema on both sides, with its wire form
+declared in it, so that writing and reading cannot drift apart from each other
+or from the class (see "Payload profiles", Instances). That narrows the problem
+without solving it; vocabularies that change between independently deployed
+versions remain. The program's strategy counts "Vox on commodity machines" as
+one of its staged exams, of value even if no Psyche hardware follows: "a typed
+wire protocol usable without Psyche hardware" (cited, PsycheStrategy §10.5,
+§10.9). Since interoperation with foreign systems is not a goal (see "Honest
+Limits"), that value rests on adoption within the program's own projects, of
+which Seed's production use is the first.
 
 **Why Vox is not CORBA again.** The architecture record explains CORBA's
 failure as "type preservation in software atop type-ignorant hardware,
@@ -224,7 +238,11 @@ Datum carries data only, with no remote objects (references to objects in
 another image remain open, VOX-O15), and one language needs no interface
 definition language. That makes Vox a peer of Erlang's external term format
 and Clojure's Transit and EDN, formats of one language's values, not a
-successor to the cross-language formats with which it is compared.
+successor to the cross-language formats with which it is compared. The
+Instances profile moves Vox toward type preservation, but by value: an instance
+crosses as a copy that its receiver rebuilds from a class it already has,
+never as a reference through which methods are called remotely, and its codec
+is generated from the class, not from an interface definition kept beside it.
 
 ## Why the substrate fits
 
@@ -240,9 +258,11 @@ successor to the cross-language formats with which it is compared.
   limits on counts checked before anything is allocated (SPECOPS-0007,
   SPECOPS-D141, SPECOPS-D144). Vox's fixed structures are records of exactly
   this kind, as SpecOps's probes of them show (SPECOPS-0016).
-- **CLOS fits the open parts.** Carriers, endpoints, decoders for the Instances
+- **CLOS fits the open parts.** Carriers, endpoints, codecs for the Instances
   profile, and completion handling are extensible families, expressed as
-  protocol classes with generic functions.
+  protocol classes with generic functions. Through the metaobject protocol, a
+  class can declare its own wire form, so that its definition generates its
+  codec (see "Payload profiles").
 - **Impulse already holds the line.** Impulse's codec reads untrusted data with
   evaluation disabled, a hardened readtable, a validating walk over a closed
   grammar, keyword-only symbols, and bounded, length-prefixed frames
@@ -437,7 +457,7 @@ Table: Provisional Vox vocabulary.
 | Carrier | The transport beneath Vox: in-process queues, shared memory, a socket, or later the Vox fabric |
 | Envelope | Vox's framing around a payload: routing, identity, payload profile, and completion target |
 | Route | How a word reaches the endpoint that serves it, independent of where that endpoint is |
-| Decoder | A function a receiving image registers to reconstruct one class's instances under the Instances profile |
+| Instance codec | The writer and reader of one class's instances under the Instances profile, generated from the wire declarations in the class's definition |
 
 ## The three things Vox carries
 
@@ -466,7 +486,7 @@ Table: Vox payload profiles, from the architecture record (§5).
 |---|---|---|
 | **Datum** | Numbers (integers of any size, ratios, floats), characters that are Unicode scalar values, strings, keywords and symbols of registered packages, `T` and `NIL`, proper lists, general vectors. Trees: shared structure is copied apart, cycles are refused. Bounded depth, length, integer size, and total size | First. Carries Seed's normalized plists and forms, Impulse's requests, and signed claims |
 | **Arrays** | Datum, plus specialized arrays carried as raw blocks after a typed header of element type, rank, and dimensions | Early. The principal case of data passing between images; Seed's charts |
-| **Instances** | Class instances as class name, version, and slot values, reconstructed only by a decoder the receiving image has registered for that class | A defined extension, off unless enabled |
+| **Instances** | Class instances as class name, a version derived from the class's wire declarations, and the slots the class declares for the wire, with functions as named compositions or as source; written and read by a codec generated from the class's definition, and rebuilt without running initialization methods, only for classes the receiver has enabled | After Arrays; off unless an endpoint enables it |
 | **Never** | Functions, closures, streams, and anything local to one image: class identifiers, raw addresses, locks | Excluded permanently |
 
 **Datum** is deterministic and constructs nothing but data, so a payload
@@ -495,15 +515,83 @@ argues otherwise (VOX-DRAFT-critique-model-O18).
 
 **Instances** follow the architecture record's rule that class identity crosses
 image boundaries by name, never by an image-local class identifier (cited,
-§3.5). Reconstruction runs only through decoders the receiving image has
-registered — never through an implicit `make-instance` — because
-reconstructing an object runs initialization methods, and letting a sender
-choose which methods run on the receiver is the structure of the
-insecure-deserialization flaws of Java serialization and Python pickle. Two
-images rarely agree exactly on a class's definition, so the profile also needs
-an explicit versioning rule (VOX-O4). Seed's usual case is to send
-`fx` and `dx` forms as Datum and rebuild on arrival; manifestation instances
-would cross under this profile only when that is justified (SEED-O17).
+§3.5). They are also Vox's nearest approach to the schema that Datum leaves to
+each interface (see "Motivation"). A plist's shape is declared beside the
+operation that takes it (VOX-0002, VOX-DRAFT-foundation-D21): a second
+artifact, kept in step with the code that builds and reads the plist. A class
+is already one artifact with the code that uses it, and if its wire form is
+declared in the class itself, the class is a duplex codec — one declaration
+governs both writing and reading, as a SpecOps manifest does — and the wire
+form cannot drift from the class, because it is the class. That is the
+program's principle of correctness through coincidence: faculties usually kept
+in step are made one artifact, since drift between two things kept in step can
+only be checked for (cited, PsycheStrategy §4.2). Rust's serde and Python's
+Pydantic derive a type's serialized form from the type, but the program at the
+other end of the wire has its own types, and drift returns at the boundary
+(cited, PsycheStrategy §10.6); between Lisp images that share the class, it
+does not. The design this suggests:
+
+- **The wire form is declared in the class.** A metaclass for classes that
+  cross takes a slot option naming each slot's wire kind, from a small, closed
+  vocabulary: a Datum value; an array, under the Arrays profile; a nested
+  instance; a function, as a named composition; source code; `:transient`, not
+  sent; or `:recompute`, not sent and restored on arrival. The codec is
+  generated from those declarations. A wire specification written apart from
+  the class would be the second artifact that coincidence avoids. What is kept
+  from SpecOps's discipline is that the declarations are a closed vocabulary,
+  not arbitrary methods, so that the generated codec stays analysable —
+  bounded before it allocates, described to a peer through `:describe`, and
+  comparable between images — as a manifest stays analysable by choosing its
+  forms only from fields (SPECOPS-0010, "Selection by fields"). Coincidence
+  removes drift, not error (cited, PsycheStrategy §4.7): a slot declared with
+  the wrong wire kind is wrong in both directions alike.
+- **The version is derived from the class.** Images that exchange instances
+  will usually run the same code. A check when two endpoints connect is then
+  enough: each offers, for every class it exchanges, a hash of the class's wire
+  declarations, and a class whose hashes differ is not exchanged. The hash is
+  derived, not a number kept by hand, which would be one more thing to keep in
+  step. Images running different versions of a class are a later case (VOX-O4).
+- **Reconstruction runs no initialization.** The receiver's codec makes the
+  instance with `allocate-instance`, fills the declared slots, and runs one
+  hook the class declares for the purpose, which restores its `:recompute`
+  slots. No `initialize-instance` or `shared-initialize` method runs, so the
+  sender chooses no methods to run on the receiver — the structure of the
+  insecure-deserialization flaws of Java serialization and Python pickle — and
+  only classes the receiver has defined and enabled for exchange are decoded.
+- **Functions cross as names, or as code under authority.** A function in
+  memory never crosses (the Never profile). A slot that holds a function may
+  cross as a description the receiver resolves through tables of its own — a
+  primitive by name, or an operator with its operands — as an operation is
+  resolved through the serving endpoint's table. A function its author wrote
+  crosses only as source, or, between images that run the same compiler, as
+  the Lisp forms the compiler emitted, which the receiver compiles itself. That
+  is code from a peer, not data: it reaches whatever its language reaches, and
+  loading it interns symbols as Datum never does (VOX-0002, VOX-D5), so it is
+  decoded only for a peer whose word carries an authority to send code
+  (VOX-0002, VOX-DRAFT-foundation-D20).
+
+April's virtual arrays are the case in view. An April array value is often a
+tree of `varray` instances describing a computation not yet carried out: a
+class for each derived array, with slots for its shape, its arguments, the
+function it applies — `vader-calculate`'s function, `vader-composing`'s left
+and right operands — and a cached generator (cited, April). Such a tree is not
+to be materialized for transport: that would defeat its purpose, and some
+cannot be materialized at all — the varrays of April's Mandelbrot visualizer
+would occupy more than sixteen quettabytes. Sent as instances, with functions
+as named APL primitives and operators with their operands, functions a user
+wrote as April source or the Lisp forms the compiler emits from it, and
+generators recomputed on arrival, a varray tree crosses as a description that
+the receiver evaluates as far as it needs, within the word's deadline — close
+in kind to a Vox word itself. Vox's limits bound the description, not what it
+computes. Two consequences follow. A varray tree is often a graph, one
+sub-array used in several places, and copying it apart as Datum copies shared
+structure (VOX-0002, VOX-D3) can make it exponentially larger, so this profile
+needs the labelled sharing VOX-O6 defers. And a tree whose leaves are concrete
+arrays sends them under the Arrays profile, or by exchange buffer on one host,
+which is one reason Instances follows Arrays. Seed's usual case remains to send
+`fx` and `dx` forms as Datum and rebuild on arrival; manifestation instances,
+or Classic's objects, would cross under this profile where that is justified
+(SEED-O17).
 
 **Symbols** are the hardest detail. Interning arbitrary incoming symbols lets a
 sender create packages and fill the symbol table — Erlang's atom table, which
@@ -728,8 +816,9 @@ Images: Vox"):
 4. **Completions as conditions,** with the question of whose restarts they are
    (SEED-O108; VOX-O16).
 5. **Arrays, for charts,** when a chart's data first crosses between images.
-6. **Instances, if ever,** for manifestations or Classic's objects, through
-   registered decoders (SEED-O17; VOX-O4).
+6. **Instances, after Arrays,** for manifestations, Classic's objects, or
+   April's virtual arrays, through codecs generated from their classes
+   (SEED-O17; VOX-O4).
 
 Seed's branches meet Vox at the directions their Survey names (SEED-0009,
 "Interlinks via Vox"):
@@ -865,6 +954,50 @@ should decide it, and a small carrier between two processes that copies every
 payload should test failure and authority before shared memory is taken as
 proof of the common contract (VOX-O8; VOX-DRAFT-critique-model-O4).
 
+**Two regimes.** The architecture record places Vox's native carrier inside a
+controlled reliability domain — a data centre or a building, with bounded hop
+counts, a managed topology, and bounded latencies — engineered as FICON and the
+Z coupling fabric are: credit-based flow control, under which "a sender
+transmits only when the receiver has advertised buffer credits", so that
+overrun "cannot occur by construction"; a CRC on every frame; and a completion
+status for every chain. Beyond the domain, domains federate over TCP/IP, whose
+loss recovery and congestion control are designed for the open Internet, and
+whose sender does not learn whether the destination has room for what it sends
+(cited, §8.8). Vox before Psyche spans both regimes. The in-image and
+shared-memory carriers are the controlled regime in software: a bounded queue
+whose admission reserves room for the completion (VOX-0002, VOX-D7) is a credit
+by another name. Sockets between Seed images on different hosts are the
+federated regime, Vox words carried in TCP; even there a socket carrier can
+keep the domain's discipline by carrying credits end to end, as HTTP/2's and
+QUIC's receivers advertise windows over their transports (cited, RFC 9113; RFC
+9000), so that no word is sent without room for it at the destination. Two
+things hold in both regimes. Credits prevent loss by overrun, not the failure
+of a node, which the record lists among the failure modes the design still owes
+(§8.8), so a completion must still be able to report that its outcome is
+unknown (VOX-0002, VOX-DRAFT-foundation-D17). And a gentler regime for delivery
+is not a gentler one for trust: Vox traffic is authenticated on every link and
+encrypted when it leaves the box (cited, §7.7), so a word's authority is
+checked inside a domain as outside it (VOX-0002, VOX-DRAFT-foundation-D20).
+
+**Several paths.** The channel subsystem's availability came from its paths
+(see "What Vox keeps"), and Psyche plans the same for its fabric. A mesh node
+links to its neighbours and to its link node, the analogue of System z's I/O
+drawer; the link node links to the same neighbours and, redundantly, to other
+link nodes; and production link nodes are deployed in duplexed pairs, so that
+no single one is a point of failure (cited, §8.3, §8.4, D35). Between two mesh
+nodes there are then several routes, which the fabric chooses among beneath
+unchanged words. Seed's images on Linux have no such fabric, but they can have
+several ways to reach one another: an endpoint reachable by more than one
+carrier — shared memory and a socket on one host, or sockets over distinct
+networks between hosts — and, for images hosted by cloud providers,
+connectivity targets that Seed's configuration meets through the redundancy the
+providers already sell, across zones, regions, and interconnects, engaged
+through their own interfaces rather than built again by Vox. What Vox itself
+owes several paths is choosing a carrier, failing over, and keeping a word that
+arrives by a second path from running twice (VOX-DRAFT-vox-O20). The full reach
+of the model needs Psyche's fabric; before it, the aim is what Seed's
+deployments can give, which also tests the plans for the fabric.
+
 ## Completions
 
 A Vox word's outcome is a **completion**: a status, a result payload, and on
@@ -947,7 +1080,9 @@ dependencies of the record (cited, §5) — are later extensions (VOX-O19).
   identifies as the least exposed way for a name from outside to select code
   (SEED-0026, "Security Considerations").
 - **Symbols are not interned freely,** and **instances are reconstructed only by
-  registered decoders** (above).
+  codecs generated for classes the receiver has enabled,** with no
+  initialization method run; a function crosses only as a name the receiver
+  resolves, or as source accepted under authority (above).
 - **Traffic is policed by class.** On Psyche the Vox controller classifies
   traffic bound for the mesh and rate-limits each class, with protected
   priority for control traffic (cited, §7.7). A software carrier serving many
@@ -973,8 +1108,8 @@ Table: Vox deployment modes.
 |---|---|---|
 | In-image | In-process queues | Tests; code written independent of its peer's location; Seed's effects executor |
 | One host | Shared memory | Seed instances, Origin, and Stacks exchanging data between images; bulk arrays by reference |
-| Several hosts | TCP sockets | Seed instances and Origin nodes across machines |
-| Psyche | The Vox fabric | Mesh nodes, with tags inline and capabilities in place of copies |
+| Several hosts | TCP sockets | Seed instances and Origin nodes across machines, and Psyche domains federated beyond their fabric, with credits carried end to end and more than one path where the hosts offer it |
+| Psyche | The Vox fabric | Mesh nodes within a controlled reliability domain, a data centre or a building: credit flow control, redundant routes through link nodes, tags inline, and capabilities in place of copies |
 
 ## What would be new work
 
@@ -1007,8 +1142,13 @@ Table: Vox deployment modes.
   and intended to outlive the software implementation as the reference for the
   Vox controller.
 - The shared-memory carrier: queue pairs, exchange buffers, and their lifecycle.
-- The socket carrier, compatible in framing with Impulse.
-- The decoder registry for the Instances profile.
+- The socket carrier, compatible in framing with Impulse, carrying credits end
+  to end (see "Carriers").
+- Carriers that reach one endpoint by more than one path, with failover.
+- The Instances profile, after Arrays: a metaclass whose slot declarations
+  generate a class's codec, the version check when endpoints connect, and the
+  tables that resolve functions by name, with April's virtual arrays as its
+  first test.
 - A Seed adapter and a `grow` dispatch table; an Impulse carrier.
 
 ## Prior Art
@@ -1043,8 +1183,14 @@ Table: Vox deployment modes.
   Instances profile deliberately constrains.
 - **Java Object Serialization and Python pickle** — cautionary: reconstructing
   objects chosen by the sender has produced remote code execution, and both
-  ecosystems added filters after the fact. Vox's decoder registry is that filter
-  designed in.
+  ecosystems added filters after the fact. Vox's instance codecs, generated
+  only for classes the receiver enables and running no initialization methods,
+  are that filter designed in.
+- **Rust's serde and Python's Pydantic** — a type's serialized form derived
+  from the type, so that the two coincide within one program; at the other end
+  of the wire the peer has its own types (cited, PsycheStrategy §10.6). The
+  Instances profile carries the same derivation across the wire, between
+  images that share the class.
 - **D-Bus and 9P** — typed wire formats with explicit signatures (D-Bus), and
   messages bounded by a negotiated maximum size (9P), as Impulse's framing
   already is.
@@ -1113,9 +1259,12 @@ Table: Vox deployment modes.
 - **Datum removes value conversion, not schemas.** Each operation still
   declares the shape of what it takes, and vocabularies still change between
   versions.
-- **The Instances profile is the hard part.** Versioning class definitions across
-  images is a schema-evolution problem that no encoding solves by itself, and it
-  is deferred, not solved.
+- **The Instances profile is the hard part.** Where images share a class's
+  definition, the class is its own codec and a version derived from it is
+  checked when they connect; between images that run different versions of a
+  class, versioning is a schema-evolution problem that no encoding solves by
+  itself, and it is deferred, not solved. Instances can also carry code, as
+  source, which only an authority to send it makes acceptable.
 - **Canonical encoding constrains extension.** Every new value kind needs a code
   and a canonical form before it can cross; there is deliberately no escape
   hatch. Once signed or stored data depends on the bytes, the rules are frozen
@@ -1214,6 +1363,14 @@ resolve, and all other symbols cross as descriptors that are never interned.
 What does a class version identify, how does a decoder handle an instance written
 by an older or newer definition, and how are decoders registered and audited?
 
+The first case is settled in direction (see "Payload profiles"): images that
+exchange instances usually run the same code, so a version derived from the
+class's wire declarations — a hash, not a number kept by hand — is compared
+when two endpoints connect, and a class whose versions differ is not
+exchanged. Codecs are generated from the classes a receiver enables, not
+registered apart from them. Reading an instance written by an older or newer
+definition of its class remains open.
+
 ### VOX-O5 — When does Vox's Datum codec move onto SpecOps's recursive manifests?
 
 SpecOps has answered whether it should grow recursive manifests (SPECOPS-0010,
@@ -1231,6 +1388,13 @@ manifests at release 0.3.0, with no walker.
 Graphs with shared structure or cycles could be carried with labels, as the
 Lisp reader's `#n=` notation does. Is that worth a profile, and what bounds would
 keep it safe?
+
+April's virtual arrays give the question its first consumer: a varray tree is
+often a graph, with one sub-array used in several places, and copying it apart,
+as Datum copies shared structure (VOX-0002, VOX-D3), can make it exponentially
+larger (see "Payload profiles", Instances). The Instances profile likely needs
+labels for shared instances, bounded by the size of the labelled graph, not of
+its expansion.
 
 ### VOX-O7 — What are the frame format and size limits?
 
@@ -1368,3 +1532,11 @@ around a failed one? If so, what keeps a word from running twice when it is
 resubmitted on a second path, and how does a word's identifier, and the
 duplicate suppression an operation promises, span carriers
 (VOX-DRAFT-critique-model-O16)?
+
+The direction is settled (see "Carriers", "Several paths"): endpoints should be
+reachable by more than one carrier, and Seed images on cloud hosts meet their
+connectivity targets through the redundancy their providers offer, engaged
+through Seed's configuration. On Psyche, the fabric's redundant routes through
+link nodes give several paths beneath one carrier. Open are how a carrier is
+chosen and failed over, and how identifiers and duplicate suppression span the
+carriers of one endpoint.
