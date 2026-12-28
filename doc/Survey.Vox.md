@@ -49,7 +49,7 @@ open-questions:
   - VOX-O17
   - VOX-O18
   - VOX-O19
-  - VOX-DRAFT-vox-O20
+  - VOX-O43
 cites:
   - title:    The Psyche Architecture — A Hardware Design Record for a Tagged Lisp Computing System
     locator:  ~/src/chat/PsycheArchitecture.md, §1.2, §1.3, §2.3, §3.2, §3.5, §3.8, §4.2, §4.4, §5, §6.2, §7.7, §8.3, §8.4, §8.7, §8.8, §8.9, §9, §11, §13; D12, D14, D27, D28, D29, D35, D37, D48; O20, O24, O25, O28, O32
@@ -994,7 +994,7 @@ connectivity targets that Seed's configuration meets through the redundancy the
 providers already sell, across zones, regions, and interconnects, engaged
 through their own interfaces rather than built again by Vox. What Vox itself
 owes several paths is choosing a carrier, failing over, and keeping a word that
-arrives by a second path from running twice (VOX-DRAFT-vox-O20). The full reach
+arrives by a second path from running twice (VOX-O43). The full reach
 of the model needs Psyche's fabric; before it, the aim is what Seed's
 deployments can give, which also tests the plans for the fabric.
 
@@ -1520,7 +1520,7 @@ keep their effect; how a commit recovers is VOX-DRAFT-foundation-O6.
 Intermediate completions, chains held and resumed, and graphs of dependent
 words remain open.
 
-### VOX-DRAFT-vox-O20 — Can an endpoint be reached by more than one carrier?
+### VOX-O43 — Can an endpoint be reached by more than one carrier?
 
 The channel subsystem's availability came from path groups: a device reachable
 over several channel paths, the subsystem choosing an available one, and a

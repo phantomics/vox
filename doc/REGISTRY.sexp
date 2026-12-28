@@ -62,3 +62,4 @@
 (:id "VOX-O40" :kind :open-question :draft "VOX-DRAFT-critique-model-O16" :host "VOX-0003" :date "2026-12-28" :by "Andrew Sengul")
 (:id "VOX-O41" :kind :open-question :draft "VOX-DRAFT-critique-model-O17" :host "VOX-0003" :date "2026-12-28" :by "Andrew Sengul")
 (:id "VOX-O42" :kind :open-question :draft "VOX-DRAFT-critique-model-O18" :host "VOX-0003" :date "2026-12-28" :by "Andrew Sengul")
+(:id "VOX-O43" :kind :open-question :draft "VOX-DRAFT-vox-O20" :host "VOX-0001" :date "2026-12-28" :by "Andrew Sengul")
