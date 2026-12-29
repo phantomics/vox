@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-12-16
 provenance:
   assistant:   claude-opus-5-5
-  session:     Vox Survey revision and the plan for Vox's first implementation work; amended in answer to the critique of the model (VOX-0003)
+  session:     Vox Survey revision and the plan for Vox's first implementation work; amended in answer to the critique of the model (VOX-0003); VOX-D2 amended to adopt lparallel's queues, after weighing ChanL and actor frameworks
 relates-to:
   - VOX-0001
   - SEED-0009
@@ -62,10 +62,16 @@ cites:
     locator:  erlang.org documentation, Efficiency Guide — processes (message passing copies terms between heaps) and binaries (reference-counted binaries over 64 bytes, shared between processes)
     external: true
   - title:    lparallel
-    locator:  lparallel documentation — lparallel.queue and the kernel's worker threads
+    locator:  "lparallel 2.8.4 documentation and source — lparallel.queue (src/queue.lisp; src/vector-queue.lisp, push-vector-queue: a push to a full queue of fixed capacity waits with no timeout) and the kernel's worker threads"
     external: true
   - title:    ChanL
     locator:  ChanL documentation — channels, bounded and unbounded, between threads
+    external: true
+  - title:    "Sento (formerly cl-gserver)"
+    locator:  "github.com/mdbergmann/cl-gserver, README and sento.asd at version 3.5.0 (2026-09-11): ask-s to an actor's own self deadlocks; (:handler-error . condition) replies; futures with fcompleted callbacks; the version history's fixes to lost and crossed replies and wedged workers"
+    external: true
+  - title:    cl-actors
+    locator:  "github.com/naveensundarg/Common-Lisp-Actors, actors.lisp at commit fd08ce1 (2019-10-25): send starts a thread for each message; stop-actor calls destroy-thread"
     external: true
   - title:    SBCL sb-concurrency
     locator:  SBCL manual, sb-concurrency — queues, mailboxes, and gates
@@ -209,18 +215,60 @@ built now and the written fallback (VOX-O35).
 **Status:** Accepted
 **Context:** Vox is a Common Lisp system meant as a reference for hardware,
 and should load where SpecOps does. Its carriers need threads, locks, and
-condition variables. SpecOps and Origin test with FiveAM and cl-hamcrest under
-the Square layout.
+condition variables, and queues between threads. SpecOps and Origin test with
+FiveAM and cl-hamcrest under the Square layout. lparallel, on whose queues and
+kernel the in-image carrier was modelled (Prior Art), is already loaded by
+April and the steward's other systems, and depends only on Alexandria and
+bordeaux-threads, whose older interface it uses and version 0.9 keeps beside
+`bt2`. Its `lparallel.queue` gives a queue whose pop blocks, with a timed
+`try-pop-queue`. But a queue of fixed capacity waits without limit when it is
+full: it has no timed push, cannot admit several items at once or reserve a
+place, and does not export the condition variable on which a waiter for space
+would wait (cited, lparallel) — and VOX-D7 admits a chain's words and reserves
+their completions' places whole, within a timeout. lparallel's kernel is a
+pool shared by the image for parallel computation, whose tasks' errors are
+transferred to their callers.
 **Decision:** The system `vox` holds the library and `vox/test` its tests,
 which follow Square: their own package, helpers, and test files, a root suite
 with runners, and `test-op` on `vox`. Threads, locks, and condition variables
-come from bordeaux-threads, through its `bt2` interface. The codec's step adds
-the SpecOps core, at release 0.3.0 or later, and Babel for UTF-8, as SpecOps's
-WebAssembly module uses it (SPECOPS-D161). Nothing else is added without a
-decision naming it.
+come from bordeaux-threads, through its `bt2` interface. The in-image
+carrier's queues are lparallel's unbounded queues, from `lparallel.queue`, so
+that no push ever waits. A carrier's bound is Vox's own count of admitted
+words and reserved completions, kept under a lock and condition variable of
+its own, which admits a word or a chain whole or not at all, within a timeout
+(VOX-D7, VOX-D9). No queue of fixed capacity from lparallel is used. An
+endpoint's workers are threads Vox makes with `bt2` and supervises itself
+(VOX-D9, VOX-D19); lparallel's kernel, promises, and futures are not used. The
+codec's step adds the SpecOps core, at release 0.3.0 or later, and Babel for
+UTF-8, as SpecOps's WebAssembly module uses it (SPECOPS-D161). Nothing else is
+added without a decision naming it.
 **Alternatives:** SBCL's `sb-thread` directly, as Origin uses (not taken: it
 would tie Vox to one implementation); SpecOps as a dependency from the start
-(not taken: the first steps do not use it).
+(not taken: the first steps do not use it); a queue written for Vox on `bt2`,
+as the first version of this decision implied by naming no other dependency
+(not taken: it would rewrite a queue the steward's systems already load, and
+the part lparallel lacks, admission, is Vox's to write either way);
+lparallel's queues of fixed capacity as the carrier's bound (not taken: a
+worker writing a completion to a full queue would wait without limit, the
+stall of VOX-O33, and a chain could not be admitted whole); lparallel's kernel
+as the endpoint's workers (not taken: its pool is the image's, and its handling
+of a task's errors would stand between Vox and the failures as data of VOX-D8,
+the supervisor of VOX-D9, and the inline calls of VOX-D19); ChanL's channels
+(cited) (not taken: a sender on a full channel likewise waits without limit,
+its `select` over several channels is nothing the carrier needs, and it is
+less used than lparallel); an actor framework, such as Sento (cited) or
+cl-actors (cited) (not taken: Sento is maintained and portable, but its
+synchronous `ask-s` deadlocks an actor that calls itself, which VOX-D19 rules
+out; a failure reaches the caller as a condition object, not as VOX-D8's data;
+its futures are built around callbacks, which VOX-D7 declines; a message
+carries no deadline or authority, and nothing reserves a completion's place;
+when a worker is lost it requeues the rest of its batch, where VOX-D9 ends the
+running word as `:unknown` and its chain as `:skipped`; it adds eight systems,
+log4cl among them; it has a remoting and wire format of its own, beside the
+exchange Vox is; and its mailbox, one inbox with replies to the sender, is not
+the queue pair that models the shared-memory carrier, VOX-D9. cl-actors starts
+a thread for every message sent, bounds no queue, stops an actor with
+`destroy-thread`, and was last changed in 2019).
 
 ### VOX-D3 — Datum is checked against a profile, as a tree, within limits
 
@@ -1181,7 +1229,8 @@ Table: Prior systems and what this plan draws from each.
 | CICS syncpoint and re-frame's effects | Effects queued as data during a transaction and carried out at its commit, as Seed's executor does (SEED-0009). Not CICS's recovery — recoverable resources backed out together and a failed commit retried — which a chain does not have (VOX-D10; VOX-O44) |
 | NVMe and io_uring | Submission and completion queues as the carrier's shape |
 | Cap'n Proto | A default limit of 64 on nesting, and a bound on the total data read |
-| lparallel | Its queues, and a kernel of worker threads fed from a queue, as the in-image carrier's workers are |
+| lparallel | Its unbounded queues, which the in-image carrier uses, with Vox's own admission as the bound (VOX-D2); its kernel of worker threads fed from a queue, the model of an endpoint's workers, which Vox writes itself |
+| Sento | An actor framework, maintained and portable, with futures, mailboxes, and workers that restart: not adopted (VOX-D2), but the faults its versions 3.4.4 to 3.5.0 fixed — replies lost or crossed between concurrent waiters, a sentinel leaked by a spurious wakeup, a worker wedged by a handler that unwound — are cases for the carrier conformance suite |
 | ChanL | Channels between threads, bounded or not, whose senders wait when a bounded channel is full, as a full submission queue makes `vox-submit` wait |
 | SBCL's `sb-concurrency` | Lock-free queues and mailboxes on one implementation, a measure of what a portable carrier on `bt2` gives up |
 | Remote procedure call, and *A Note on Distributed Computing* | What Vox's words are on any carrier but the first: calls to another process, whose partial failure belongs in the interface, and whose retries need request identifiers (VOX-D17) |
