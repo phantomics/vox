@@ -9,7 +9,9 @@
   :depends-on (#:bordeaux-threads #:lparallel)
   :pathname "src/"
   :in-order-to ((asdf:test-op (asdf:test-op #:vox/test)))
-  :components ((:file "package")))
+  :components ((:file "package")
+               (:file "conditions")
+               (:file "datum")))
 
 (asdf:defsystem #:vox/test
   :description "Test suite for Vox (FiveAM and cl-hamcrest)."
@@ -21,6 +23,11 @@
   :pathname "test/"
   :components ((:file "package")
                (:file "helpers")
-               (:file "test-systems"))
+               (:file "test-systems")
+               (:file "test-datum-values")
+               (:file "test-datum-copying")
+               (:file "test-datum-symbols")
+               (:file "test-datum-limits")
+               (:file "test-datum-equality"))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:vox-tests '#:run-all-tests)))

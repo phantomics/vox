@@ -1,4 +1,4 @@
-;;;; test/helpers.lisp — Suite hierarchy and runners for Vox.
+;;;; test/helpers.lisp — Suite hierarchy, runners, and fixtures for Vox.
 ;;;;
 ;;;; Square-conforming (see Spec.Square.md §6, §7, §11). This file defines the whole suite
 ;;;; hierarchy, the two exported runners, and the fixtures the test files share. It loads after
@@ -15,9 +15,33 @@
   :description "The systems vox and vox/test: the dependencies and the behaviour of them Vox relies on"
   :in vox)
 
+(def-suite datum
+  :description "The Datum profile within one image: checking, copying, symbols, limits, and equality"
+  :in vox)
+
+(def-suite datum-values
+  :description "The kinds of value Datum accepts and refuses, cycles, and structure reached twice"
+  :in datum)
+
+(def-suite datum-copying
+  :description "Copies made by copy-datum: fresh trees, simple strings and vectors, canonical NaNs"
+  :in datum)
+
+(def-suite datum-symbols
+  :description "Symbols and descriptors crossing under a receiver's registry, never interned"
+  :in datum)
+
+(def-suite datum-limits
+  :description "The Datum profile's limits, their defaults and tightening, and the estimate of octets"
+  :in datum)
+
+(def-suite datum-equality
+  :description "Equality of Datum values as the format defines it"
+  :in datum)
+
 ;;; Runners (Spec.Square.md §11)
 
-(defparameter *fast-suites* '(systems)
+(defparameter *fast-suites* '(systems datum)
   "The child suites run when slow suites are skipped; every suite but those named *-slow.")
 
 (defun run-all-tests (&key skip-slow)
@@ -41,3 +65,28 @@ When SKIP-SLOW is true, omit the *-slow suites."
   (let ((results (run (%resolve-suite-name suite-name))))
     (explain! results)
     (results-status results)))
+
+;;; Factories (Spec.Square.md §7)
+
+(defun make-test-registry ()
+  "A fresh registry of the one package the tests register, VOX-TESTS-REGISTERED."
+  (make-registry '#:vox-tests-registered))
+
+;;; Builders (Spec.Square.md §7)
+
+(defmacro refusal (&body body)
+  "Run BODY and return the DATUM-ERROR it signals, or NIL if it signals none."
+  `(handler-case (progn ,@body nil)
+     (datum-error (condition) condition)))
+
+(defun nested-lists (depth)
+  "DEPTH lists, each the only element of the one enclosing it."
+  (let ((value nil))
+    (dotimes (i depth value)
+      (setf value (list value)))))
+
+(defun circular-list (&rest elements)
+  "A list of ELEMENTS whose last cons points back to its first."
+  (let ((list (copy-list elements)))
+    (setf (cdr (last list)) list)
+    list))

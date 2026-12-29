@@ -12,4 +12,23 @@
                 #:explain! #:results-status #:run)
   (:import-from #:hamcrest/fiveam
                 #:assert-that)
+  (:import-from #:hamcrest/matchers
+                #:has-accessors #:has-type #:instance-of #:contains #:every-item)
+  ;; Internals the tests reach: the estimate of a value's encoded octets.
+  (:import-from #:vox
+                #:datum-octets)
   (:export #:run-all-tests #:run-suite))
+
+;;; Packages whose symbols the tests of symbol resolution cross (VOX-D5). The first is
+;;; registered by the tests' registries; it has a nickname, by which it must not be found, and
+;;; an internal symbol, VOX-TESTS-REGISTERED::INTERNAL, interned when the tests are read. The
+;;; second is never registered.
+
+(defpackage #:vox-tests-registered
+  (:use)
+  (:nicknames #:vox-tests-reg)
+  (:export #:exported))
+
+(defpackage #:vox-tests-unregistered
+  (:use)
+  (:export #:other))
