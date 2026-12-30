@@ -474,6 +474,14 @@ retried to completion from a durable queue, as CICS retries a failed commit,
 with a policy chosen per chain — sever, continue, or compensate — and a
 coordinator for effects that span endpoints (critique 3).
 
+**Resolution:** 2026-12-30 — accepted: VOX-D10 makes a chain an ordered batch,
+not a transaction, whose completions report what was applied, and VOX-D16's
+executor states that contract and demonstrates a chain failing partway; VOX-D18
+offers `retry-submission` only where an operation's declared effect class makes
+it safe; and VOX-0001's "What the lineage asks of the software Vox" now says
+that the executor takes CICS's queueing, not its recovery (commit 2711d6f). How
+a commit recovers is left to VOX-O44, for a Plan with Seed.
+
 ### VOX-O26 — The model has no account of partial failure: no outcome "unknown", no request lifecycle, and identifiers that suppress no duplicates, fixed on a carrier that cannot fail
 
 **Rationale:** VOX-D7 keeps submission and outcome apart, with timeouts on
@@ -546,6 +554,14 @@ and otherwise a restart that asks the serving endpoint what became of the word
 reorder, peer death, loss before admission and after effect but before reply —
 to the conformance suite before the interfaces are frozen.
 
+**Resolution:** 2026-12-30 — accepted: VOX-D17 adds the statuses `:refused` and
+`:unknown`, makes identifiers unique for each submitting endpoint, and
+suppresses duplicates where an operation declares that it does; VOX-D18 ties
+retry to the operation's effect class; VOX-D7 says what `abort` after a
+timed-out await does; and VOX-0002's "Testing every carrier alike" adds a
+carrier that injects faults to the conformance suite. VOX-0001's "Completions"
+and "Vox and Seed" are amended to match (commit 2711d6f).
+
 ### VOX-O27 — The default carrier deadlocks on the nested calls its first consumer makes, the test mode hides it, and nothing bounds a handler's time
 
 **Rationale:** VOX-D9 models the carrier on NVMe's and io_uring's queue pairs:
@@ -603,6 +619,15 @@ worker loss (critique 1). Add to the conformance suite nested and cyclic calls
 on the threaded carrier, call graphs that span several endpoints and carriers,
 and worker exit; use immediate mode for functional tests only, not as evidence
 of liveness.
+
+**Resolution:** 2026-12-30 — accepted: VOX-D19 runs a word submitted to an
+endpoint already in its call's context on the submitting thread, refuses such a
+word as `:call-cycle` on a carrier that cannot, and gives every word a
+deadline, propagated to nested calls and visible to its handler; VOX-D9 limits
+immediate mode to functional tests and has a supervisor resolve a lost worker's
+word as `:unknown`; and the conformance suite tests nested, cyclic, and
+multi-endpoint calls on worker threads (VOX-0002, "Testing every carrier
+alike").
 
 ### VOX-O28 — The shared-memory carrier inherits a protection rule its software cannot enforce, and its threat model is one paragraph
 
@@ -675,6 +700,15 @@ visible, and what proves quiescence before reuse (critique 1). Revisit
 VOX-D14's in-place word with the enforcement decision, not before it
 (critique 2).
 
+**Resolution:** 2026-12-30 — accepted: VOX-0002's "Scope and Non-Goals"
+requires a threat model of the shared-memory carrier before its Plan, and that
+Plan to name the mechanism that enforces the rule and its price, failing closed
+or falling back to copying where the guarantee cannot be had; VOX-D14 keeps the
+word's width provisional until that Plan designs its queue's entry; and
+VOX-0001's "Carriers" and "Security Considerations" now say that nothing in
+software enforces the rule yet, and list the options (commit 2711d6f). The
+threat model and the shared-memory carrier's Plan carry the rest, with VOX-O8.
+
 ### VOX-O29 — Canonical bytes need a value model independent of the implementation: the fixnum boundary gives one integer two encodings
 
 **Rationale:** VOX-0001 promises that "Equal values encode to identical bytes",
@@ -727,6 +761,13 @@ where values are materialized, unless sharing the codes proves useful
 anything is signed or stored, including results from differing
 implementations and differing package registries (critique 1).
 
+**Resolution:** 2026-12-30 — accepted: VOX-D22 defines Datum's values and their
+equality by the format, an integer being one kind whatever its size; VOX-D12
+gives integers one code for each sign, followed by a magnitude in minimal
+LEB128, so that every integer has one encoding on every implementation, and
+leaves fixnum or bignum to the image that materializes the value; and
+VOX-0001's "The encoding" is amended to match (commit 2711d6f).
+
 ### VOX-O30 — The Datum limits bound counts, not bytes, magnitudes, or copies
 
 **Rationale:** VOX-0001 bounds Datum in "depth, length, and total size" and
@@ -777,6 +818,14 @@ ratio components, and measure live bytes, allocation, and status latency under
 mixed bulk and control traffic, not just messages per second (critique 1).
 Either keep in-image payloads small by a limit on cost, or give the in-image
 carrier exchange buffers of its own (critique 2).
+
+**Resolution:** 2026-12-30 — accepted: VOX-D11 counts a string's characters
+among the values, limits an integer to 4,096 bits and a payload to 16,777,216
+octets as encoded, enforces both in `check-datum` and the codec's read budget,
+and keeps the defaults provisional until live bytes, allocation, and the
+latency of status are measured under mixed traffic; VOX-D4 says on which thread
+each copy is made and bounds it by that size; and VOX-0001's "Security
+Considerations" is amended to match (commit 2711d6f).
 
 ### VOX-O31 — A recognized operation is not authority to perform it: a word carries no authority, so an endpoint serving several peers is a confused deputy
 
@@ -830,6 +879,14 @@ in-image stage — so that Charter's tokens can fill it later without a change o
 format. Let `define-operation` declare the authority an operation requires.
 Test independent decisions for operation, target or session, buffer access,
 and cancellation.
+
+**Resolution:** 2026-12-30 — accepted: VOX-D20 gives every word a field for
+authority and builds a call context for each word from it, the submitter, the
+deadline, and the endpoints the call has passed through; `define-operation`
+declares the authority an operation requires, and the endpoint authorizes each
+word before its handler runs, refusing it as `:unauthorized`; VOX-D7 lets only
+a word's submitter cancel it; and VOX-0001's "Security Considerations" adds
+that authority travels with the word (commit 2711d6f).
 
 ### VOX-O32 — Datum carries plain data, not typed objects: the per-interface format the model means to retire returns as unchecked plist vocabularies
 
@@ -916,6 +973,16 @@ schemas still to be declared (critique 3); critique 1 frames the same
 narrowing as eliminating bespoke value conversion between compatible
 endpoints, not vocabulary or version boundaries.
 
+**Resolution:** 2026-12-30 — accepted: VOX-D21 has each operation declare its
+payload's and result's shapes, checked by the serving endpoint before the
+handler runs and reported by `:describe`; VOX-0001 narrows its claim to the
+conversion of values, says that an event log reproduces meaning only under the
+same registry and handlers, and that a claim is verified against its original
+bytes (commit 2711d6f); and VOX-0001's "Payload profiles" makes a class its own
+duplex codec, its wire form declared in its definition, for images that share
+it (commit a13885c). Taking one vocabulary through an upgrade, and instances of
+differing class versions (VOX-O4), remain to be done.
+
 ### VOX-O33 — A completion no one awaits has no owner, and bounded queues make that a stall
 
 **Rationale:** A carrier is a queue pair, a submission queue and a completion
@@ -956,6 +1023,14 @@ or abandonment so that the carrier makes progress independently of whether
 anyone awaits a particular completion; reserve completion capacity as part of
 admission; and bound a chain's size, admitting it all or nothing and refusing
 one that cannot fit (critique 1).
+
+**Resolution:** 2026-12-30 — accepted: VOX-D7 moves every completion into the
+completion object its submitter holds as soon as it is written, whether or not
+anyone awaits it, reserves a completion's place when its word is admitted,
+admits a chain whole or not at all, and has `abort` abandon a completion, whose
+result is then discarded; VOX-D10 bounds a chain's length; and VOX-D2 keeps the
+carrier's queues unbounded, with Vox's own count of admitted words and reserved
+completions as its bound, so that no worker waits to write a completion.
 
 ### VOX-O34 — Symbol resolution makes a payload's meaning depend on the receiver's registry, and a failure to resolve is silent
 
@@ -999,6 +1074,14 @@ operation declares that it accepts descriptors; specify that a descriptor and
 the symbol it names encode identically; and have an event log record the
 registry under which each entry was decoded, or log descriptors only
 (critique 3).
+
+**Resolution:** 2026-12-30 — accepted: VOX-D5 fails closed — a symbol that does
+not resolve, a keyword the receiver lacks among them, refuses its word unless
+the operation declares that it accepts descriptors (VOX-D21) — resolves with
+`find-symbol` and never `intern`, writes a descriptor exactly as the symbol it
+names, and has a log that must reproduce meaning record the registry under
+which each entry was decoded; and VOX-0001's "Payload profiles" and "Vox and
+Seed" are amended to match (commit 2711d6f).
 
 ### VOX-O35 — The format has no specification or second implementation apart from one library, and its codec waits, unmeasured, on another project
 
@@ -1069,6 +1152,17 @@ codec is declared done, and write a fallback for release 0.3.0 slipping or its
 recursion disappointing (critique 2). The two gates differ: critique 1's
 compares bindings before the format freezes; critique 2's measures the
 chosen substrate before the codec is declared done.
+
+**Resolution:** 2026-12-30 — accepted: VOX-D23 has a Spec of the Datum
+encoding, in Compass's `Spec` genre with RFC 2119's requirement language,
+written before the codec, with the golden encodings derived from it; a corpus
+of encodings and refusals, cases of contract between images among them, derived
+from it by hand now; a walker kept as its differential oracle, never as a
+codec, as VOX-D1 now allows; SpecOps's readiness stated as tested properties; a
+measured comparison of walker and recursive manifest before the codec is
+declared done; a written fallback if release 0.3.0 slips or its recursion falls
+short; and a comparison with deterministic CBOR before the format is frozen.
+VOX-0001 is amended to match (commit 2711d6f).
 
 ### VOX-O36 — The word's width, its single layout, and the code table harden before the fields, the carriers, and the value model that justify them
 
@@ -1145,6 +1239,16 @@ families as a table in the promised Reference, so each can change without the
 other (critique 3) — or, as critique 1 puts it, at the boundary where values
 are materialized.
 
+**Resolution:** 2026-12-30 — accepted: VOX-D14 specifies the logical word apart
+from any binding of it, reserves room in its fixed part for a version and an
+extension's length, and keeps the width provisional, fixed by no use, until the
+word's fields are listed (VOX-O21, VOX-O11) and the shared-memory carrier's
+Plan has designed its queue's entry and compared one layout with a ring-native
+and a stream binding; and VOX-D12 assigns the codes in the Spec once the value
+model is closed (VOX-D23), keeps the mapping to Psyche's tag families in a
+table apart, and says what the software format does if the record declines the
+codes.
+
 ### VOX-O37 — Datum is defined by Lisp's types, not by what the wire can carry: the in-image stage accepts what the codec cannot encode, and the UTF-8 rule is a dependency's behaviour
 
 **Rationale:** VOX-D3 accepts characters and strings without further condition.
@@ -1196,6 +1300,14 @@ decoder's canonical check a re-encoding of what it read, compared octet for
 octet with its input, which catches every form the encoder would not produce
 without having to list them.
 
+**Resolution:** 2026-12-30 — accepted: VOX-D22 defines a character as a Unicode
+scalar value and a ratio as an integer over a denominator greater than one,
+sharing no factor, and VOX-D3 refuses any other character; VOX-D13 has
+`copy-datum` write a NaN as the codec does; VOX-D15 makes strict UTF-8 and
+lowest-terms ratios checks of Vox's own, and re-encodes what it read to refuse
+any form the encoder would not produce; and VOX-0001's "The encoding" is
+amended to match (commit 2711d6f).
+
 ### VOX-O38 — Datum refuses shared conses that ordinary code and the file compiler produce, on a ground it accepts for strings
 
 **Rationale:** VOX-D3 refuses a cons reached twice, "as structure shared like a
@@ -1227,6 +1339,12 @@ apart, each occurrence counted against the limits, which also bounds the
 expansion of a heavily shared structure — and refuse only cycles; or keep the
 refusal, and have the condition say that the sharing may be incidental and name
 `copy-tree` as the remedy.
+
+**Resolution:** 2026-12-30 — accepted: VOX-D3 now copies apart a cons, string,
+or vector reached twice without a cycle, each occurrence counted against the
+limits, and refuses only cycles; its Alternatives record the first version's
+refusal and why it was not kept, and VOX-0001's "Payload profiles" and "Honest
+Limits" are amended to match (commit 2711d6f).
 
 ### VOX-O39 — The failure detail's default discloses, and can hang the worker, before its question is answered
 
@@ -1263,6 +1381,14 @@ VOX-O22's own sketch (critique 2); or stable public failure codes by default,
 with diagnostic reports kept local unless explicitly disclosed (critique 1) —
 the second avoids exposing the class name, which this finding's Objection
 counts among what leaks.
+
+**Resolution:** 2026-12-30 — accepted: VOX-D8 makes a public failure code, from
+a closed vocabulary that grows only by decision, the default detail; keeps the
+condition's class name and message as diagnostic detail at the serving endpoint
+unless it chooses to disclose them; and has an endpoint that discloses print
+the message under a handler that falls back to the class name, within a bound
+on its length. This answers VOX-O22, and VOX-0001's "Security Considerations"
+is amended to match (commit 2711d6f).
 
 ### VOX-O40 — The reliability credited to the channel model came from machinery the model leaves out; what it keeps is remote procedure call over queues, and that field's prior art is missing
 
@@ -1316,6 +1442,16 @@ ascribes to CORBA; and decide, for the shared-memory and socket carriers,
 whether an endpoint may be reached by more than one carrier, the software
 counterpart of a path group.
 
+**Resolution:** 2026-12-30 — accepted: VOX-0001 now says that Vox keeps the
+channel's independence from transport but not its availability, which came from
+its paths; that each borrowed mechanism should be justified by what it buys in
+software; and why Vox is not CORBA again; and it adds remote procedure call, *A
+Note on Distributed Computing*, gRPC's deadlines, and Erlang/OTP's supervision
+to its Prior Art (commit 2711d6f), with VOX-0002's Prior Art to match. Its
+"Carriers" now describes the redundant paths of Psyche's fabric and, for Seed,
+endpoints reached by more than one carrier (commit a13885c). How a word is kept
+from running twice across carriers is left to VOX-O43.
+
 ### VOX-O41 — Impulse's cancellation and notifications are more than queued words naming an identifier
 
 **Rationale:** VOX-0001, "Vox and Impulse", maps requests to words, replies to
@@ -1350,6 +1486,14 @@ inline).
 opaque Impulse stream over Vox with a native adapter that has an independent
 control path and explicit credits for notifications, and make watch, progress,
 and cancel under load a compatibility gate before replacing anything (VOX-O10).
+
+**Resolution:** 2026-12-30 — accepted: VOX-0001's "Vox and Impulse" now says
+that an adapter must deliver control apart from the data path and bound a
+subscription's progress with explicit credits, and keeps Impulse's own codec
+and stream path as the baseline until a native mapping is shown to keep watch,
+progress, and cancellation working under load (commit 2711d6f). The mapping is
+left to VOX-O10, which now carries that gate, and to the Impulse carrier's
+Plan.
 
 ### VOX-O42 — A typed array header is not a portable raw-array layout, and the Arrays profile is designed without the de facto standard for the job
 
@@ -1394,6 +1538,14 @@ and array floats; surveys Arrow and adopts its alignment and buffer layout
 unless a measured reason argues otherwise; and measures a borrowed view on a
 supported runtime against an ordinary copy, exposing the view's lifetime and a
 copy fallback rather than promising a native array everywhere.
+
+**Resolution:** 2026-12-30 — accepted: VOX-0001's "Payload profiles" now says
+that a typed header is not yet a portable layout, naming the choices RFC 8746
+shows a deterministic protocol must make, and that the Arrays profile's Plan
+should survey Apache Arrow and adopt its alignment and buffer layout unless a
+measured reason argues otherwise, with both added to its Prior Art (commit
+2711d6f); and VOX-0002's Roadmap gives that survey to the Arrays profile's
+Plan. The layout itself is left to that Plan, with VOX-O12.
 
 ## What Held Up
 
