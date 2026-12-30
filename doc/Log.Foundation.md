@@ -22,6 +22,11 @@ decisions:
   - VOX-DRAFT-foundation-log-D7
   - VOX-DRAFT-foundation-log-D8
   - VOX-DRAFT-foundation-log-D9
+  - VOX-DRAFT-foundation-log-D10
+  - VOX-DRAFT-foundation-log-D11
+  - VOX-DRAFT-foundation-log-D12
+  - VOX-DRAFT-foundation-log-D13
+  - VOX-DRAFT-foundation-log-D14
 ---
 
 # Vox Foundation: Development Log
@@ -52,9 +57,11 @@ is `vox-tests`, after Square's naming, and `vox` depends on bordeaux-threads
 and lparallel from the start, so that the dependencies are loaded and their
 behaviour tested before the carrier is written on them. The decisions
 VOX-DRAFT-foundation-log-D1 to VOX-DRAFT-foundation-log-D5 below were made in
-step 2, Datum in the image, and VOX-DRAFT-foundation-log-D6 to
+step 2, Datum in the image; VOX-DRAFT-foundation-log-D6 to
 VOX-DRAFT-foundation-log-D9 in the first part of step 3, the protocol and
-endpoints, where VOX-0002 left a choice open or a reading to settle.
+endpoints; and VOX-DRAFT-foundation-log-D10 to VOX-DRAFT-foundation-log-D14 in
+its second part, the in-image carrier; each where VOX-0002 left a choice open
+or a reading to settle.
 
 ### VOX-DRAFT-foundation-log-D1 — Until VOX-O20 is answered, complex numbers are refused and arrays that are not simple cross as simple copies
 
@@ -333,6 +340,166 @@ public detail (not taken: it describes the server's value, not the caller's);
 refusals kept with failures (not taken: a refusal describes what the caller
 sent, and its detail says all of it).
 
+### VOX-DRAFT-foundation-log-D10 — A worker resolves the submitter's completion itself, and admission counts places for words and for completions
+
+**Status:** Proposed
+**Context:** VOX-D7 admits a word only when a place is free for it in the
+submission queue and a place is reserved for its completion, a chain whole or
+not at all, within a timeout, and has the carrier move every completion into
+the completion the submitter holds as soon as it is written. VOX-D9 names a
+submission queue and a completion queue; VOX-D2 makes the bound Vox's own count.
+Neither gives the capacities, says when a place is released, or what a
+submission waits for when it is given no timeout. The steward agreed that a
+worker resolves the completion object directly, to be revisited if testing
+finds a fault in it, and the defaults below.
+**Decision:** The in-image carrier has no completion queue: a worker, or
+whatever ends a word, resolves the completion the submitter holds, once. The
+completion queue is the carrier's count of places reserved for completions. A
+submission place is held from admission until a worker takes the word's chain
+from the queue, and a completion place until the word's completion is written.
+A carrier has 256 places for words and 256 for completions by default, and a
+chain limit of 64 (VOX-D10); one whose chain limit exceeds either capacity is
+refused, since such a chain could never be admitted. A submission is admitted
+before its payloads are copied, so a submitter waiting for places holds no
+copies; a chain refused when it is received releases its places. `vox-submit`
+waits for places at most its timeout, and never past its words' deadline when
+it is given none; it then signals `vox-timeout` and queues nothing, with the
+restarts `wait-again`, which waits another timeout or `*default-deadline*`
+seconds, and `abort`, which abandons the submission and returns `NIL`.
+**Alternatives:** A completion queue the submitter drains (not taken: VOX-D7
+rules it out, and its stall was VOX-O33); a submission place held until the
+word ends (not taken: a running word holds a completion place, which bounds
+what is outstanding); copying before admission (not taken: copies would wait
+with their submitters, unbounded by the carrier); an admission wait without
+limit when no timeout is given (not taken: a word admitted after its deadline
+would only be refused).
+
+### VOX-DRAFT-foundation-log-D11 — An endpoint's workers serve every carrier it serves, and a lost worker replaces itself
+
+**Status:** Proposed
+**Context:** VOX-D9 has the serving endpoint run a bounded set of worker
+threads, one by default, and its supervisor resolve the word a lost worker was
+running as `:unknown`, the words chained after it as `:skipped`, and start a
+replacement; VOX-D2 has Vox make and supervise the threads itself. It does not
+say whose workers serve an endpoint that several carriers reach, when they
+start and stop, or what becomes of words still queued when they stop. The
+steward chose that the endpoint's workers are shared.
+**Decision:** Each endpoint has one queue and its own workers, one by default
+(`:workers` to `make-endpoint`), which serve the chains every in-image carrier
+to it brings, each carrier keeping its own admission counts. The workers start
+when a carrier first brings the endpoint a word, and `stop-endpoint` stops
+them: words still queued are resolved `:cancelled`, since they did not start,
+and each worker finishes the chain it is serving before it stops; a later
+submission starts them again. A worker takes a chain whole and serves its words
+in order. When serving ends abnormally — a condition that is not an error, or
+a non-local exit from a handler — the worker resolves its word `:unknown` and
+the rest of the chain `:skipped` as its stack unwinds, notes the cause as a
+failure of the endpoint with the code `:internal`, and, as its last act,
+starts its own replacement unless the endpoint is stopping: the supervisor is
+the worker's own cleanup, so no thread watches the others. Immediate mode
+serves each word on the submitting thread and starts no worker.
+**Alternatives:** Workers for each carrier (not taken: an endpoint reached by
+many carriers would have threads without bound, the alternative VOX-D9
+declines); a supervising thread joined to the workers (not taken: the worker's
+cleanup knows its word and its endpoint, and a supervisor would be one more
+thread to lose); words still queued served before the workers stop (not taken:
+stopping could then take as long as the queue).
+
+### VOX-DRAFT-foundation-log-D12 — A chain is received whole, and a call reaching an endpoint already in it runs inline
+
+**Status:** Proposed
+**Context:** VOX-D10 makes a chain a list of words, each but the last carrying
+the chain flag, admitted whole, and ended by any word that does not succeed;
+VOX-D7 declines admitting a chain word by word, since a prefix the submitter
+never meant to run alone would run. VOX-D19 runs a word inline when a handler
+submits it to an endpoint already in its call context, and bounds its deadline
+by the handler's; VOX-D20 has a word present a Datum authority. When a chain's
+words are received, and what a call context's path holds, were left open; the
+steward chose that a chain refused at receipt runs no word.
+**Decision:** `vox-submit` takes a list as a chain and sets the chain flag on
+each of its words but the last, clearing it on the last. A chain is received
+whole when it is submitted: each word's payload and authority are copied as the
+serving endpoint receives them, and if any word is refused there — its
+operation unknown, its payload outside Datum, or its authority outside Datum,
+refused as `:unauthorized` — that word is `:refused` and every other word of
+the chain, before it or after, is `:skipped`, naming it; none runs. The checks
+made when a word starts — its deadline, its authority, its payload's shape —
+end the chain in order, as VOX-D10 has it. A word's call context records as its
+path the path of the call that submitted it, if any, followed by the carrier's
+submitting and serving endpoints not already in it; a word a handler submits to
+a carrier whose serving endpoint is in that path is received and served at once
+on the submitting thread, without admission, and its deadline is no later than
+the handler's.
+**Alternatives:** Running the words of a chain before the one refused at
+receipt (not taken: the prefix the submitter never meant to run alone); chain
+flags required of the submitter, and a chain with inconsistent flags refused
+(not taken: the list already says which words are chained); an authority
+outside Datum refused as `:invalid-payload` (not taken: it is not the payload,
+and an authority that cannot be read grants nothing).
+
+### VOX-DRAFT-foundation-log-D13 — A wait ends at the word's deadline, every word that does not succeed signals, and what did not run may be retried
+
+**Status:** Proposed
+**Context:** VOX-D7 has `vox-await` wait with an optional timeout and signal
+`vox-timeout` with `wait-again` and `abort`; VOX-D19 ends a caller's wait at the
+word's deadline in any case, and a handler's at its own; VOX-D8 signals
+`vox-remote-error` for a word that failed, was refused, or ended unknown, with
+`retry-submission`, `use-value`, and `abort`; VOX-D18 offers
+`retry-submission` for a refused word and by effect class; VOX-D10 has a
+skipped word name the word that ended its chain; VOX-D20 lets only a word's
+submitter cancel it by default. They do not say how long a wait lasts with no
+timeout, what `wait-again` waits for, what awaiting a cancelled or skipped word
+does, or what detail those words carry. The steward agreed the answers below.
+**Decision:** `vox-await` waits at most its timeout, and its first wait ends at
+the word's deadline in any case; within a handler, no wait outlasts the
+handler's own deadline. `wait-again` waits another timeout, or
+`*default-deadline*` seconds if none was given, still bounded within a handler;
+`abort` returns `NIL`, leaving the word to run and its result to be discarded.
+Awaiting any word that did not succeed signals `vox-remote-error`.
+`retry-submission` is offered for a word that is `:refused`, `:cancelled`, or
+`:skipped`, since none of them ran, and otherwise as VOX-D18 has it; a retry
+submits the same word again under its own identifier, with a fresh default
+deadline if it set none. A cancelled, skipped, or unknown word's detail is its
+operation and identifier, with no failure code, since none of them reports a
+failure of the word; a skipped word's adds `:ended-by`, the identifier of the
+word that ended its chain. `vox-cancel` asks the serving endpoint's generic
+function `authorize-cancellation`, with a call context of the request and the
+word's own, whose default lets only the word's submitter cancel it; a
+cancellation it declines returns false.
+**Alternatives:** A wait without limit when no timeout is given (not taken:
+VOX-D19 ends it at the deadline); a cancelled or skipped word returning `NIL`
+from `vox-await` (not taken: a caller awaiting a result would take `NIL` for
+one); `retry-submission` only where VOX-D18 lists it (not taken: a cancelled or
+skipped word is as surely unrun as a refused one); a failure code for each
+status (not taken: the codes name failures, and VOX-D8 grows them only by
+decision).
+
+### VOX-DRAFT-foundation-log-D14 — A word is recorded for its duplicates when it starts, and a duplicate that outwaits its deadline is unknown
+
+**Status:** Proposed
+**Context:** VOX-DRAFT-foundation-log-D7 has a duplicate receive the original's
+outcome, or, if the original is still running, its outcome when it ends, and
+the record keep only words whose operations promise suppression. When a word
+enters the record, what a refused one leaves there, and how long a duplicate
+waits for a running original were left to the carrier's part.
+**Decision:** An endpoint enters a word in its record, by its submitter and
+identifier, when the word starts to be served, and records its outcome when it
+ends; if the word is refused as it starts it did not run, and its entry is
+removed, so the same word submitted again is served. If serving ends
+abnormally, the entry records the outcome `:unknown`. A duplicate of a word
+that has ended receives its status and result, copied afresh for the
+submitter; one of a word still running waits for it, but no longer than its
+own deadline, and then ends `:unknown`, since the original may by then have
+taken effect. An entry is forgotten once its operation's retention has passed
+since the word ended, when it is next looked up or when the endpoint purges its
+record, at most once a second.
+**Alternatives:** Entering a word when it is admitted (not taken: a word refused
+before it runs would answer its corrections with its refusal); a duplicate of a
+running word refused, or run again (not taken: the first gives the caller
+nothing to act on, and the second is the duplicate the operation promised to
+suppress); a duplicate waiting without limit (not taken: every word has a
+deadline, VOX-D19).
+
 ## Implementation
 
 ### `vox.asd`
@@ -413,17 +580,18 @@ Table: Files added in step 1, in commit `317e36d`.
   (VOX-DRAFT-foundation-log-D2).
 - **A canonical NaN on implementations other than SBCL** waits on the codec's
   step (VOX-DRAFT-foundation-log-D5).
-- **Commit-pinned references for the first part of step 3.** Its installment
+- **Commit-pinned references for the second part of step 3.** Its installment
   names files and functions; references pinned to the commit that holds it are
   added once the steward has made it.
-- **The rest of step 3:** the in-image carrier, with admission, workers and
-  their supervisor, chains, cancellation, deadlines given by default, nested
-  calls, immediate mode, and the record of identifiers that suppresses
-  duplicates (VOX-DRAFT-foundation-log-D7); then the carrier conformance suite,
-  and its fault-injecting carrier. The carrier's part records the agreed
-  reading of VOX-D7 and VOX-D9: a worker resolves the completion object the
-  submitter holds directly, and the completion queue is the count of places
-  reserved for completions, revisited if testing finds a fault in it.
+- **The rest of step 3:** the carrier conformance suite, written against the
+  carrier's generic functions so that every later carrier runs it, and its
+  fault-injecting carrier, which drops, delays, duplicates, and reorders words
+  and completions and ends a peer, so that every status of VOX-D17 is
+  exercised. The tests of the second part are the in-image carrier's own; the
+  conformance suite takes over those that every carrier must pass.
+- **Completions resolved directly** (VOX-DRAFT-foundation-log-D10) are to be
+  revisited if the conformance suite or the fault-injecting carrier finds a
+  fault in them.
 - **Step 4** of VOX-0002's roadmap: the effects executor.
 
 ## Update 2026-12-29 — Step 2: Datum in the image
@@ -560,9 +728,11 @@ with a sentence saying what is wrong; `match-shape` returns a value that
 matches and otherwise signals `shape-mismatch`, with the reason, the path of
 keys and indices, the type expected, and the value found. Matching returns the
 first mismatch as data rather than signalling it, so that `(:or …)` tries each
-alternative without handling conditions. `shape-accepts-descriptors-p` says
-whether a shape names `:descriptor`, which decides how a payload's unresolved
-symbols cross.
+alternative without handling conditions
+(`src/shape.lisp:check-shape@78c7b3a`, `src/shape.lisp:match-shape@78c7b3a`,
+`src/shape.lisp:match@78c7b3a`). `shape-accepts-descriptors-p` says whether a
+shape names `:descriptor`, which decides how a payload's unresolved symbols
+cross (`src/shape.lisp:shape-accepts-descriptors-p@78c7b3a`).
 
 ### `src/protocol.lisp`
 
@@ -573,14 +743,16 @@ of VOX-DRAFT-foundation-log-D7, `*default-deadline*` and
 `deadline-passed-p`. A `word` holds its identifier, assigned when it is
 submitted, its operation, a keyword, its payload, buffer references, deadline,
 authority, and flags, and prints as a plist within bounds of length and depth,
-so that a payload not yet checked, even a circular one, can be printed. A
-`completion` holds the word, the status, the result, the effect class, and the
-detail, with a lock and condition variable; `resolve-completion` resolves it
-once and wakes its waiters, and returns false to any later writer, so that a
-cancellation and a worker finishing cannot both resolve one word. A
-`call-context` holds the submitting endpoint, the authority, the deadline, the
-endpoints the call has passed through, and the word, and `vox-context` returns
-the one bound while a handler runs.
+so that a payload not yet checked, even a circular one, can be printed
+(`src/protocol.lisp:word@78c7b3a`). A `completion` holds the word, the status,
+the result, the effect class, and the detail, with a lock and condition
+variable; `resolve-completion` resolves it once and wakes its waiters, and
+returns false to any later writer, so that a cancellation and a worker
+finishing cannot both resolve one word
+(`src/protocol.lisp:resolve-completion@78c7b3a`). A `call-context` holds the
+submitting endpoint, the authority, the deadline, the endpoints the call has
+passed through, and the word, and `vox-context` returns the one bound while a
+handler runs (`src/protocol.lisp:call-context@78c7b3a`).
 
 ### `src/endpoint.lisp`
 
@@ -591,18 +763,23 @@ workers read it without one, as a registry is read. `make-operation` checks
 every declaration — the effect class, the shapes, the required authority, and
 duplicate suppression, which only an effecting operation may declare — and
 `define-operation` installs the operation it makes, replacing one of the same
-name. Every endpoint serves `:describe` from the start, a safe operation that
-may be neither redefined nor removed, and which declares its own result's
-shape; it returns the endpoint's name and each operation's declarations in
-order of name, omitting those not declared.
+name (`src/endpoint.lisp:make-operation@78c7b3a`,
+`src/endpoint.lisp:define-operation@78c7b3a`). Every endpoint serves
+`:describe` from the start, a safe operation that may be neither redefined nor
+removed, and which declares its own result's shape; it returns the endpoint's
+name and each operation's declarations in order of name, omitting those not
+declared (`src/endpoint.lisp:describe-endpoint@78c7b3a`).
 
 `authorize`, `disclose-failure`, and `note-failure` are generic functions an
 endpoint may specialize on its own class, with the defaults of
-VOX-DRAFT-foundation-log-D8 and VOX-DRAFT-foundation-log-D9. The serving path
-is two functions, which every carrier will call: `receive-payload`, on the
-submitting thread, and `serve-word`, when the word starts, which returns the
-status, the result, the detail, and the effect class, for the carrier to
-resolve the completion with. An error the handler signals is caught with
+VOX-DRAFT-foundation-log-D8 and VOX-DRAFT-foundation-log-D9
+(`src/endpoint.lisp:authorize@78c7b3a`,
+`src/endpoint.lisp:failure-detail@78c7b3a`). The serving path is two
+functions, which every carrier will call: `receive-payload`, on the submitting
+thread, and `serve-word`, when the word starts, which returns the status, the
+result, the detail, and the effect class, for the carrier to resolve the
+completion with (`src/endpoint.lisp:receive-payload@78c7b3a`,
+`src/endpoint.lisp:serve-word@78c7b3a`). An error the handler signals is caught with
 `handler-case`, and any other condition passes through `serve-word`, for the
 carrier's supervisor to treat as the end of its worker (VOX-D9).
 
@@ -624,11 +801,18 @@ the handler shown not to have run; authorization by token, by an endpoint's own
 method, and by one that signals; the call context a handler reads; failures
 with public detail only, the failures an endpoint keeps, disclosure and its
 bounds; results outside Datum, unresolved at the submitter, or not of their
-shape; and a condition that is not an error passing through.
+shape; and a condition that is not an error passing through. Among them, pinned
+to commit `78c7b3a`:
+`test/test-shapes.lisp:a-mismatch-names-the-keys-and-indices-leading-to-it@78c7b3a`,
+`test/test-words.lisp:a-completion-is-resolved-once@78c7b3a`,
+`test/test-operations.lisp:describe-reports-every-operations-declarations@78c7b3a`,
+and
+`test/test-serving.lisp:an-unresolved-symbol-is-refused-unless-the-shape-accepts-descriptors@78c7b3a`.
 
 ### Verification of the first part
 
-Run with the command above, from a clean cache of compiled files: 107 tests,
+Run with the command above, from a clean cache of compiled files, at commit
+`78c7b3a`: 107 tests,
 429 checks, 100% pass; the library and its tests compile without warnings. As a
 check of the tests themselves, the suite `protocol` was run once in an image in
 which the default `authorize` granted everything, plist shapes matched
@@ -636,7 +820,7 @@ anything, and `:boolean` was not a type: 21 of its checks failed.
 
 ### Files of the first part
 
-Table: Files added or changed in the first part of step 3, to be committed by the steward.
+Table: Files added or changed in the first part of step 3, in commit `78c7b3a`.
 
 | File | Action | Description |
 |------|--------|-------------|
@@ -653,3 +837,130 @@ Table: Files added or changed in the first part of step 3, to be committed by th
 | `test/test-operations.lisp` | **New** | Endpoints, operation tables, `:describe` |
 | `test/test-serving.lisp` | **New** | Serving a word: refusals, authorization, failures, results |
 | `doc/Log.Foundation.md` | Modified | This installment, step 2's pinned references, and four decisions |
+
+## Update 2026-12-30 — Step 3, second part: the in-image carrier
+
+The second part of step 3 builds the in-image carrier (VOX-D7, VOX-D9, VOX-D10,
+VOX-D17 to VOX-D20): the protocol every carrier implements, with `vox-submit`,
+`vox-await`, `vox-resolved-p`, and `vox-cancel`; admission; the endpoint's
+workers and their supervisor; chains; cancellation; deadlines given by default
+and propagated; nested calls run inline; immediate mode; and the record that
+suppresses duplicates. It makes the decisions VOX-DRAFT-foundation-log-D10 to
+VOX-DRAFT-foundation-log-D14, of which the steward chose five points before it
+began: shared workers, a chain refused at receipt running no word, the default
+capacities, waits ending at the word's deadline, and retries offered for words
+that did not run.
+
+### `src/carrier.lisp`
+
+The protocol every carrier implements: the class `carrier`, holding its
+submitting and serving endpoints, and the generic functions `vox-submit` and
+`cancel-word`. Awaiting is the same on every carrier, since each moves an
+outcome into the completion the submitter holds: `vox-resolved-p` tests it,
+`vox-cancel` asks its carrier to withdraw its word, and `vox-await` waits for
+it within the bounds of VOX-DRAFT-foundation-log-D13 and returns the result,
+or signals `vox-timeout` or `vox-remote-error` with the caller's restarts. The
+restart `retry-submission` is offered only where `retry-allowed-p` finds it
+safe, by status and effect class.
+
+### `src/in-image.lisp`
+
+The class `in-image-carrier` and `make-in-image-carrier`, with the capacities of
+VOX-DRAFT-foundation-log-D10. `vox-submit` sets a chain's flags, makes an entry
+for each word — its identifier, its deadline bounded by the calling handler's,
+its completion, and its call context with the path of
+VOX-DRAFT-foundation-log-D12 — and then either serves the chain at once on the
+submitting thread, in immediate mode or for a call reaching an endpoint already
+in the caller's path, or admits it whole, receives it, and pushes it onto the
+serving endpoint's queue as one item. `receive-chain` copies each payload and
+authority as the serving endpoint receives them, and refuses the chain whole if
+one is refused. `run-chain` serves a chain's words in order through
+`run-entry`, skips the words after one that does not succeed, and, if serving
+ends abnormally, resolves the word it was serving `:unknown` and the rest
+`:skipped` as the stack unwinds. `finish` resolves a completion and releases
+its completion place, once, so that a cancellation and a worker cannot both
+end one word; the state of each entry — queued, running, cancelled, done —
+changes under the carrier's lock. The endpoint's workers take chains from its
+queue (`worker-loop`) and replace themselves when lost (`worker-main`);
+`stop-endpoint` cancels what is queued, stops the workers after their current
+chains, and leaves the endpoint ready to start them again.
+
+### Changes to the protocol and endpoints
+
+A completion now records its carrier, the word's deadline, and the carrier's
+entry for it. A word's chain flag is set by the carrier. An endpoint has, beside
+its table, a worker count, its queue and workers, and its record of replies,
+kept under a lock of its own: `serve-word-once` serves a word as `serve-word`
+does, but where its operation suppresses duplicates, records the word when it
+starts and answers its duplicates from the record, as
+VOX-DRAFT-foundation-log-D14 has it. `authorize-cancellation` is a generic
+function of the endpoint, beside `authorize`. `outcome-detail` gives the detail
+of a word that ended without a failure code. `vox-timeout` and
+`vox-remote-error` join the conditions, the latter carrying the completion, the
+status, and the detail.
+
+### Tests of the second part
+
+The suite `in-image` has seven child suites, one to a file, every test run on
+worker threads but the one of immediate mode, and every endpoint stopped when
+its test ends, by the helper `with-test-endpoints`. Handlers are held at gates,
+queues through which the test lets them pass or learns that they have started,
+each wait bounded by seconds so that a failing test cannot hang; no test sleeps
+but one, of retention, whose subject is the passing of time. `submitting`
+tests the Plan's sketch on a worker, identifiers and default deadlines, remote
+errors and the restarts offered by status and effect class, retries under the
+word's identifier, `use-value` and `abort`, timeouts with `wait-again` and
+`abort`, waits ending at the word's deadline, and words refused for a deadline
+passed in the queue. `admission` tests the default capacities, a full carrier
+timing out and queueing nothing, waiting for a place to open, a chain admitted
+whole or not at all, the restarts of a submission, many more unawaited words
+than places passing through in turn, and the chain limit. `chains` tests order,
+flags, a failed or refused word ending its chain, and a chain refused at
+receipt running no word. `cancellation` tests withdrawing a queued word, a
+running or ended word kept, a cancelled word ending its chain, and an endpoint
+declining a cancellation. `nesting` tests a handler calling its own endpoint, a
+cycle between two endpoints, a call graph across three with calls in flight
+together, deadlines and paths inherited, and a handler's wait ending at its own
+deadline, each endpoint with one worker. `workers` tests a worker lost to a
+storage condition and to a non-local exit, each replaced, two workers serving
+at once, stopping an endpoint, and immediate mode. `duplicates` tests a
+duplicate answered from the record, suppression only where promised, submitters
+kept apart, a refused word not recorded, a duplicate of a running word and one
+outwaiting its deadline, retention, and a retry that does not run the word
+again.
+
+### Verification of the second part
+
+Run with the command above, from a clean cache of compiled files: 152 tests,
+545 checks, 100% pass, in under two seconds; the library and its tests compile
+without warnings. The suite `in-image` passed 30 runs in one image, leaving no
+thread but the main one, and 240 more in six images run at once. A first run
+under load found one test reading a nested handler's call context before the
+nested word had run; the test now awaits it. As a check of the tests
+themselves, the suite was run in an image whose chains never skipped, whose
+cancellation never withdrew a word, and whose endpoints suppressed no
+duplicates: each change failed between 7 and 12 checks.
+
+### Files of the second part
+
+Table: Files added or changed in the second part of step 3, to be committed by the steward.
+
+| File | Action | Description |
+|------|--------|-------------|
+| `vox.asd` | Modified | The new source and test files |
+| `src/package.lisp` | Modified | Exports the carriers', the submitting interface's, and the in-image carrier's names |
+| `src/conditions.lisp` | Modified | `vox-timeout` and `vox-remote-error` |
+| `src/protocol.lisp` | Modified | A completion's carrier, deadline, and entry; the chain flag set by the carrier |
+| `src/endpoint.lisp` | Modified | Workers and the queue; the record of replies and `serve-word-once`; `authorize-cancellation`; `outcome-detail` |
+| `src/carrier.lisp` | **New** | The carrier protocol, `vox-await`, `vox-resolved-p`, `vox-cancel`, and the restarts |
+| `src/in-image.lisp` | **New** | The in-image carrier: admission, receipt, chains, workers, stopping, cancellation |
+| `test/package.lisp` | Modified | The internals the new tests reach |
+| `test/helpers.lisp` | Modified | The suites of the carrier; endpoints stopped after each test, gates, and waits for outcomes |
+| `test/test-submitting.lisp` | **New** | Submitting, awaiting, remote errors, restarts, timeouts |
+| `test/test-admission.lisp` | **New** | Places for words and completions, whole chains, timeouts |
+| `test/test-chains.lisp` | **New** | Order, flags, chains ended, chains refused at receipt |
+| `test/test-cancellation.lisp` | **New** | Withdrawing words, and who may |
+| `test/test-nesting.lisp` | **New** | Inline calls, cycles, call graphs, inherited deadlines |
+| `test/test-workers.lisp` | **New** | Lost workers and their replacements, shared workers, stopping, immediate mode |
+| `test/test-duplicates.lisp` | **New** | Duplicate suppression |
+| `doc/Log.Foundation.md` | Modified | This installment, the first part's pinned references, and five decisions |
