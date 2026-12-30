@@ -7,7 +7,10 @@
 or circular."
   (typecase value
     (character (format nil "the character U+~4,'0X" (char-code value)))
-    (symbol (format nil "the uninterned symbol ~a" (symbol-name value)))
+    (symbol (if (symbol-package value)
+                (let ((*package* (find-package '#:keyword)))
+                  (format nil "the symbol ~s" value))
+                (format nil "the uninterned symbol ~a" (symbol-name value))))
     (t (format nil "a value of type ~s" (type-of value)))))
 
 (define-condition datum-error (error)
@@ -61,3 +64,38 @@ and descriptors were not accepted in its place (VOX-D5).")
                      (datum-error-symbol-name condition)
                      (datum-error-package-name condition)
                      (datum-error-path condition)))))
+
+(define-condition invalid-shape (error)
+  ((shape :initarg :shape :reader invalid-shape-shape
+          :documentation "The shape, or the part of it, that is not well formed.")
+   (reason :initarg :reason :reader invalid-shape-reason
+           :documentation "A sentence saying what is wrong with it."))
+  (:documentation "A payload or result shape given to DEFINE-OPERATION is not well formed (VOX-D21).
+It is signalled when the operation is defined, not when a word first arrives.")
+  (:report (lambda (condition stream)
+             (let ((*print-circle* t) (*print-length* 8) (*print-level* 4))
+               (format stream "The shape ~s is not well formed: ~a"
+                       (invalid-shape-shape condition) (invalid-shape-reason condition))))))
+
+(define-condition shape-mismatch (error)
+  ((path :initarg :path :initform nil :reader shape-mismatch-path
+         :documentation "The keys and indices leading from the root of the value to the mismatch.")
+   (reason :initarg :reason :reader shape-mismatch-reason
+           :documentation "The kind of mismatch: :type, :missing, :unexpected, or :malformed.")
+   (expected :initarg :expected :initform nil :reader shape-mismatch-expected
+             :documentation "A summary of the type expected where the mismatch was found.")
+   (value :initarg :value :initform nil :reader shape-mismatch-value
+          :documentation "The value found there, or NIL if a required key was missing."))
+  (:documentation "A payload or result does not match its operation's declared shape (VOX-D21).")
+  (:report (lambda (condition stream)
+             (format stream "~a at path ~s does not match the shape~@[, which expects ~s~]: ~a."
+                     (if (eq (shape-mismatch-reason condition) :missing)
+                         "A required key"
+                         (describe-offender (shape-mismatch-value condition)))
+                     (shape-mismatch-path condition)
+                     (shape-mismatch-expected condition)
+                     (ecase (shape-mismatch-reason condition)
+                       (:type "the value is not of the type")
+                       (:missing "the key is absent")
+                       (:unexpected "the key is not named by a closed shape")
+                       (:malformed "it is not a plist of distinct keywords"))))))

@@ -13,10 +13,15 @@
   (:import-from #:hamcrest/fiveam
                 #:assert-that)
   (:import-from #:hamcrest/matchers
-                #:has-accessors #:has-type #:instance-of #:contains #:every-item)
-  ;; Internals the tests reach: the estimate of a value's encoded octets.
+                #:has-accessors #:has-type #:instance-of #:contains #:every-item
+                #:has-plist-entries #:hasnt-plist-keys)
+  ;; Internals the tests reach: the estimate of a value's encoded octets; the shape language's
+  ;; checks; and the serving path, completions, and call contexts a carrier uses.
   (:import-from #:vox
-                #:datum-octets)
+                #:datum-octets
+                #:check-shape #:match-shape #:shape-accepts-descriptors-p
+                #:resolve-completion #:make-call-context #:next-word-id
+                #:receive-payload #:serve-word #:seconds-until)
   (:export #:run-all-tests #:run-suite))
 
 ;;; Packages whose symbols the tests of symbol resolution cross (VOX-D5). The first is

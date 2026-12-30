@@ -11,7 +11,10 @@
   :in-order-to ((asdf:test-op (asdf:test-op #:vox/test)))
   :components ((:file "package")
                (:file "conditions")
-               (:file "datum")))
+               (:file "datum")
+               (:file "shape")
+               (:file "protocol")
+               (:file "endpoint")))
 
 (asdf:defsystem #:vox/test
   :description "Test suite for Vox (FiveAM and cl-hamcrest)."
@@ -28,6 +31,10 @@
                (:file "test-datum-copying")
                (:file "test-datum-symbols")
                (:file "test-datum-limits")
-               (:file "test-datum-equality"))
+               (:file "test-datum-equality")
+               (:file "test-shapes")
+               (:file "test-words")
+               (:file "test-operations")
+               (:file "test-serving"))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:vox-tests '#:run-all-tests)))

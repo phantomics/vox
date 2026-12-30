@@ -19,4 +19,30 @@ endpoints by carriers, with payloads checked against profiles such as Datum.")
    #:symbol-descriptor #:make-symbol-descriptor #:symbol-descriptor-p
    #:symbol-descriptor-package #:symbol-descriptor-name
    ;; Checking, copying, and equality
-   #:check-datum #:copy-datum #:datum-equal))
+   #:check-datum #:copy-datum #:datum-equal
+   ;; Shapes
+   #:invalid-shape #:invalid-shape-shape #:invalid-shape-reason
+   #:shape-mismatch #:shape-mismatch-path #:shape-mismatch-reason
+   #:shape-mismatch-expected #:shape-mismatch-value
+   ;; Statuses, failure codes, effect classes, and defaults
+   #:*terminal-statuses* #:*failure-codes* #:*effect-classes*
+   #:*default-deadline* #:*identifier-retention*
+   ;; Deadlines
+   #:deadline-after #:deadline-passed-p
+   ;; Words
+   #:word #:make-word #:word-id #:word-operation #:word-payload #:word-buffers
+   #:word-deadline #:word-authority #:word-flags #:word-chained-p #:word-plist
+   ;; Completions
+   #:completion #:completion-word #:completion-status #:completion-result
+   #:completion-effect #:completion-detail
+   ;; Call contexts
+   #:call-context #:call-context-submitter #:call-context-authority #:call-context-deadline
+   #:call-context-path #:call-context-word #:vox-context
+   ;; Endpoints and operations
+   #:endpoint #:make-endpoint #:endpoint-name #:endpoint-registry #:endpoint-profile
+   #:endpoint-operations #:endpoint-failures #:*failures-kept*
+   #:operation #:operation-name #:operation-effect #:operation-payload-shape
+   #:operation-result-shape #:operation-authority #:operation-retention
+   #:operation-documentation
+   #:define-operation #:find-operation #:remove-operation
+   #:authorize #:disclose-failure #:note-failure #:*disclosed-message-length*))
