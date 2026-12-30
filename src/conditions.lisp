@@ -99,3 +99,36 @@ It is signalled when the operation is defined, not when a word first arrives.")
                        (:missing "the key is absent")
                        (:unexpected "the key is not named by a closed shape")
                        (:malformed "it is not a plist of distinct keywords"))))))
+
+(define-condition vox-timeout (error)
+  ((waiting-for :initarg :waiting-for :reader vox-timeout-waiting-for
+                :documentation ":admission, for places in a carrier's queues, or :completion, for a
+word's outcome.")
+   (seconds :initarg :seconds :reader vox-timeout-seconds
+            :documentation "The seconds waited.")
+   (completion :initarg :completion :initform nil :reader vox-timeout-completion
+               :documentation "The completion awaited, when waiting for one."))
+  (:documentation "A wait for admission to a carrier, or for a word's outcome, ended before it was
+satisfied (VOX-D7). Nothing was queued by a submission that timed out.")
+  (:report (lambda (condition stream)
+             (format stream "Vox waited ~,3f seconds for ~a, in vain."
+                     (vox-timeout-seconds condition)
+                     (ecase (vox-timeout-waiting-for condition)
+                       (:admission "places in the carrier's queues")
+                       (:completion "a word's outcome"))))))
+
+(define-condition vox-remote-error (error)
+  ((completion :initarg :completion :reader vox-remote-error-completion
+               :documentation "The completion of the word that did not succeed.")
+   (status :initarg :status :reader vox-remote-error-status
+           :documentation "Its status: :failed, :refused, :cancelled, :skipped, or :unknown.")
+   (detail :initarg :detail :reader vox-remote-error-detail
+           :documentation "Its Datum detail (VOX-D8)."))
+  (:documentation "A word awaited did not succeed: it failed, was refused, cancelled, or skipped,
+or its outcome is unknown (VOX-D8, VOX-D17). It is signalled on the caller's side, with the
+caller's restarts.")
+  (:report (lambda (condition stream)
+             (let ((*print-length* 16) (*print-level* 4) (*print-circle* t))
+               (format stream "The word ended ~s, with the detail ~s."
+                       (vox-remote-error-status condition)
+                       (vox-remote-error-detail condition))))))

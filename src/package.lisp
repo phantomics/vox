@@ -45,4 +45,16 @@ endpoints by carriers, with payloads checked against profiles such as Datum.")
    #:operation-result-shape #:operation-authority #:operation-retention
    #:operation-documentation
    #:define-operation #:find-operation #:remove-operation
-   #:authorize #:disclose-failure #:note-failure #:*disclosed-message-length*))
+   #:authorize #:disclose-failure #:note-failure #:*disclosed-message-length*
+   #:authorize-cancellation #:endpoint-worker-count #:stop-endpoint
+   ;; Carriers and the submitting interface
+   #:carrier #:carrier-client #:carrier-server
+   #:vox-submit #:vox-await #:vox-resolved-p #:vox-cancel
+   #:completion-carrier #:completion-deadline
+   #:vox-timeout #:vox-timeout-waiting-for #:vox-timeout-seconds #:vox-timeout-completion
+   #:vox-remote-error #:vox-remote-error-completion #:vox-remote-error-status
+   #:vox-remote-error-detail
+   #:wait-again #:retry-submission
+   ;; The in-image carrier
+   #:in-image-carrier #:make-in-image-carrier #:carrier-capacity
+   #:carrier-completion-capacity #:carrier-chain-limit #:carrier-immediate-p))

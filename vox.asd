@@ -14,7 +14,9 @@
                (:file "datum")
                (:file "shape")
                (:file "protocol")
-               (:file "endpoint")))
+               (:file "endpoint")
+               (:file "carrier")
+               (:file "in-image")))
 
 (asdf:defsystem #:vox/test
   :description "Test suite for Vox (FiveAM and cl-hamcrest)."
@@ -35,6 +37,13 @@
                (:file "test-shapes")
                (:file "test-words")
                (:file "test-operations")
-               (:file "test-serving"))
+               (:file "test-serving")
+               (:file "test-submitting")
+               (:file "test-admission")
+               (:file "test-chains")
+               (:file "test-cancellation")
+               (:file "test-nesting")
+               (:file "test-workers")
+               (:file "test-duplicates"))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:vox-tests '#:run-all-tests)))

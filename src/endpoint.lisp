@@ -85,7 +85,23 @@ a reader needs no lock.")
              :documentation "Its latest failures, as plists of the word's identifier, the
 operation, the code, and the condition, kept here and disclosed only as it chooses (VOX-D8).")
    (last-id :initform 0)
-   (lock :initform (bt2:make-lock :name "Vox endpoint") :reader endpoint-lock))
+   (lock :initform (bt2:make-lock :name "Vox endpoint") :reader endpoint-lock)
+   (worker-count :initarg :workers :initform 1 :reader endpoint-worker-count
+                 :documentation "How many worker threads serve the words carriers bring it (VOX-D9).")
+   (queue :initform (lparallel.queue:make-queue) :reader endpoint-queue
+          :documentation "The queue its workers take chains of words from, shared by every carrier
+it serves.")
+   (workers :initform nil :accessor endpoint-workers
+            :documentation "Its running worker threads, started when a carrier first brings it a
+word.")
+   (stopping :initform nil :accessor endpoint-stopping)
+   (replies :initform (make-hash-table :test 'eq) :reader endpoint-replies
+            :documentation "For each submitter, its words' identifiers and their outcomes, kept to
+suppress duplicates where an operation promises it (VOX-D17).")
+   (reply-lock :initform (bt2:make-lock :name "Vox replies") :reader endpoint-reply-lock)
+   (reply-changed :initform (bt2:make-condition-variable :name "Vox reply changed")
+                  :reader endpoint-reply-changed)
+   (last-purge :initform 0 :accessor endpoint-last-purge))
   (:documentation "A party to Vox exchange, which submits words, serves them from its operation
 table, or both (VOX-D6)."))
 
@@ -93,13 +109,15 @@ table, or both (VOX-D6)."))
   (print-unreadable-object (endpoint stream :type t)
     (format stream "~s" (endpoint-name endpoint))))
 
-(defun make-endpoint (&key name (registry (make-registry)) (profile *datum-profile*))
-  "Make an endpoint named NAME, a keyword, which resolves symbols through REGISTRY and receives
-values within PROFILE. It serves :describe from the start (VOX-D21)."
+(defun make-endpoint (&key name (registry (make-registry)) (profile *datum-profile*) (workers 1))
+  "Make an endpoint named NAME, a keyword, which resolves symbols through REGISTRY, receives
+values within PROFILE, and serves with WORKERS threads. It serves :describe from the start
+(VOX-D21)."
   (check-type name keyword)
   (check-type registry registry)
   (check-type profile profile)
-  (make-instance 'endpoint :name name :registry registry :profile profile))
+  (check-type workers (integer 1))
+  (make-instance 'endpoint :name name :registry registry :profile profile :workers workers))
 
 (defun find-operation (endpoint name)
   "The operation ENDPOINT serves under NAME, or NIL."
@@ -212,6 +230,14 @@ the authority is that token, or a list holding it.")
       (or (null required)
           (authority-grants-p (call-context-authority context) required)))))
 
+;;; Cancellation (VOX-D7, VOX-D20)
+
+(defgeneric authorize-cancellation (endpoint request context)
+  (:documentation "True if ENDPOINT may withdraw, at the REQUEST given as a call context, the word
+whose own call CONTEXT is given (VOX-D20). The default lets only the word's submitter cancel it.")
+  (:method ((endpoint endpoint) request context)
+    (eq (call-context-submitter request) (call-context-submitter context))))
+
 ;;; Failure detail (VOX-D8)
 
 (defparameter *disclosed-message-length* 1024
@@ -269,6 +295,11 @@ discloses them (VOX-D8)."
           (when (and condition (ignore-errors (disclose-failure endpoint condition)))
             (list :condition (condition-class-name condition)
                   :message (bounded-report condition)))))
+
+(defun outcome-detail (word &rest more)
+  "The Datum detail of WORD's end with no failure code — cancelled, skipped, or of unknown
+outcome: the operation and the word's identifier, then MORE."
+  (list* :operation (word-operation word) :word (word-id word) more))
 
 (defun datum-refusal (condition)
   "The public detail of a payload refused by the Datum check: the path, and the reason."
@@ -359,3 +390,125 @@ signals passes through (VOX-D8, VOX-D9, VOX-D17, VOX-D20, VOX-D21)."
             (handler-case (match-shape copy shape)
               (shape-mismatch (condition) (return-from serve-word (fail condition)))))
           (values :succeeded copy nil effect))))))
+
+;;; Duplicate suppression (VOX-D17, VOX-DRAFT-foundation-log-D7). An endpoint records the outcome
+;;; of each word whose operation suppresses duplicates, by its submitter and identifier, from
+;;; when the word starts until the operation's retention has passed since it ended. A word
+;;; refused when it starts did not run, and its record is removed.
+
+(defstruct (reply (:constructor make-reply ()))
+  "The outcome of a word served once, for its duplicates."
+  (done nil)
+  (status nil)
+  (result nil)
+  (detail nil)
+  (effect nil)
+  (expiry nil))
+
+(defun purge-replies (endpoint)
+  "Forget the replies whose retention has passed, at most once a second. Hold the reply lock."
+  (let ((now (get-internal-real-time)))
+    (when (>= (- now (endpoint-last-purge endpoint)) internal-time-units-per-second)
+      (setf (endpoint-last-purge endpoint) now)
+      (loop for table being the hash-values of (endpoint-replies endpoint)
+              using (hash-key submitter)
+            do (loop for id being the hash-keys of table using (hash-value reply)
+                     when (and (reply-expiry reply) (>= now (reply-expiry reply)))
+                       do (remhash id table))
+               (when (zerop (hash-table-count table))
+                 (remhash submitter (endpoint-replies endpoint)))))))
+
+(defun find-reply (endpoint submitter id)
+  "The reply recorded for SUBMITTER's word numbered ID, unless its retention has passed."
+  (let* ((table (gethash submitter (endpoint-replies endpoint)))
+         (reply (and table (gethash id table))))
+    (cond ((null reply) nil)
+          ((and (reply-expiry reply) (deadline-passed-p (reply-expiry reply)))
+           (remhash id table)
+           nil)
+          (t reply))))
+
+(defun store-reply (endpoint submitter id reply)
+  (let ((table (or (gethash submitter (endpoint-replies endpoint))
+                   (setf (gethash submitter (endpoint-replies endpoint))
+                         (make-hash-table :test 'eql)))))
+    (setf (gethash id table) reply)))
+
+(defun forget-reply (endpoint submitter id)
+  (let ((table (gethash submitter (endpoint-replies endpoint))))
+    (when table (remhash id table))))
+
+(defun record-reply (endpoint reply retention status result detail effect)
+  "Record the outcome of the word REPLY stands for, kept RETENTION seconds, and wake its waiting
+duplicates."
+  (bt2:with-lock-held ((endpoint-reply-lock endpoint))
+    (setf (reply-status reply) status
+          (reply-result reply) result
+          (reply-detail reply) detail
+          (reply-effect reply) effect
+          (reply-expiry reply) (deadline-after retention)
+          (reply-done reply) t)
+    (bt2:condition-broadcast (endpoint-reply-changed endpoint))))
+
+(defun answer-from-reply (reply submitter)
+  "The outcome REPLY records, its result and detail copied afresh for SUBMITTER."
+  (flet ((fresh (value)
+           (copy-datum value (endpoint-registry submitter) :profile (endpoint-profile submitter)
+                                                           :unresolved :descriptor)))
+    (values (reply-status reply) (fresh (reply-result reply)) (fresh (reply-detail reply))
+            (reply-effect reply))))
+
+(defun serve-word-once (endpoint word payload context)
+  "Serve WORD as SERVE-WORD does, but where its operation suppresses duplicates, answer a word
+whose submitter and identifier have been served already with the outcome recorded for it: at
+once if that word has ended, and otherwise when it ends; or with :unknown if this word's deadline
+passes first, since the original may by then have run (VOX-D17)."
+  (let* ((operation (find-operation endpoint (word-operation word)))
+         (retention (and operation (operation-retention operation))))
+    (unless retention
+      (return-from serve-word-once (serve-word endpoint word payload context)))
+    (let ((submitter (call-context-submitter context))
+          (id (word-id word))
+          (deadline (call-context-deadline context))
+          (lock (endpoint-reply-lock endpoint)))
+      (loop
+        (let ((reply nil) (mine nil))
+          (bt2:with-lock-held (lock)
+            (purge-replies endpoint)
+            (setf reply (find-reply endpoint submitter id))
+            (if (null reply)
+                (setf reply (store-reply endpoint submitter id (make-reply))
+                      mine t)
+                (loop until (or (reply-done reply)
+                                (not (eq reply (find-reply endpoint submitter id)))
+                                (deadline-passed-p deadline))
+                      do (if deadline
+                             (bt2:condition-wait (endpoint-reply-changed endpoint) lock
+                                                 :timeout (seconds-until deadline))
+                             (bt2:condition-wait (endpoint-reply-changed endpoint) lock)))))
+          (cond (mine
+                 (return (serve-and-record endpoint word payload context reply retention)))
+                ((reply-done reply)
+                 (return (answer-from-reply reply submitter)))
+                ((deadline-passed-p deadline)
+                 (return (values :unknown nil (outcome-detail word)
+                                 (operation-effect operation))))))))))
+
+(defun serve-and-record (endpoint word payload context reply retention)
+  "Serve WORD, and record its outcome in REPLY, or remove REPLY if the word was refused. If
+serving ends abnormally, record the outcome as unknown."
+  (let ((normal nil))
+    (unwind-protect
+         (multiple-value-bind (status result detail effect)
+             (serve-word endpoint word payload context)
+           (if (eq status :refused)
+               (bt2:with-lock-held ((endpoint-reply-lock endpoint))
+                 (forget-reply endpoint (call-context-submitter context) (word-id word))
+                 (bt2:condition-broadcast (endpoint-reply-changed endpoint)))
+               (record-reply endpoint reply retention status result detail effect))
+           (setf normal t)
+           (values status result detail effect))
+      (unless normal
+        (record-reply endpoint reply retention :unknown nil (outcome-detail word)
+                      (let ((operation (find-operation endpoint (word-operation word))))
+                        (and operation (operation-effect operation))))))))

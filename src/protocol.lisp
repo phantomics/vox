@@ -55,14 +55,15 @@ endpoint's table.")
             :documentation "The Datum payload, copied when the word is submitted (VOX-D4).")
    (buffers :initarg :buffers :initform nil :reader word-buffers
             :documentation "References to exchange buffers, passed through unchanged.")
-   (deadline :initarg :deadline :initform nil :accessor word-deadline
-             :documentation "The moment by which the word must start, or NIL until the carrier
-gives the default (VOX-D19).")
+   (deadline :initarg :deadline :initform nil :reader word-deadline
+             :documentation "The moment by which the word must start, and at which its caller
+stops waiting for it, or NIL for the default the carrier gives when it is submitted (VOX-D19).")
    (authority :initarg :authority :initform nil :reader word-authority
               :documentation "The Datum authority the submitter presents, or NIL for none
 (VOX-D20).")
-   (flags :initarg :flags :initform nil :reader word-flags
-          :documentation "Keywords flagging the word, :chain first among them (VOX-D10)."))
+   (flags :initarg :flags :initform nil :accessor word-flags
+          :documentation "Keywords flagging the word, :chain first among them, which a carrier
+sets on each word of a chain but the last when the chain is submitted (VOX-D10)."))
   (:documentation "A Vox word: work an endpoint asks another to do, carried by a carrier (VOX-D6)."))
 
 (defun make-word (operation payload &key buffers deadline authority chain)
@@ -97,6 +98,12 @@ word as chained to the one after it (VOX-D10)."
 (defclass completion ()
   ((word :initarg :word :reader completion-word
          :documentation "The word it completes.")
+   (carrier :initarg :carrier :initform nil :reader completion-carrier
+            :documentation "The carrier to which the word was submitted.")
+   (deadline :initarg :deadline :initform nil :reader completion-deadline
+             :documentation "The word's deadline, as the carrier gave it (VOX-D19).")
+   (entry :initarg :entry :initform nil :accessor completion-entry
+          :documentation "What the carrier keeps of the word while it is outstanding.")
    (status :initform nil :reader completion-status
            :documentation "One of *TERMINAL-STATUSES*, or NIL while the word has not ended.")
    (result :initform nil :reader completion-result

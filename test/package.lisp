@@ -21,7 +21,8 @@
                 #:datum-octets
                 #:check-shape #:match-shape #:shape-accepts-descriptors-p
                 #:resolve-completion #:make-call-context #:next-word-id
-                #:receive-payload #:serve-word #:seconds-until)
+                #:receive-payload #:serve-word #:seconds-until
+                #:install-operation #:make-operation #:endpoint-workers)
   (:export #:run-all-tests #:run-suite))
 
 ;;; Packages whose symbols the tests of symbol resolution cross (VOX-D5). The first is
