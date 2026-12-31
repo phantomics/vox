@@ -31,6 +31,7 @@ decisions:
   - VOX-DRAFT-foundation-log-D16
   - VOX-DRAFT-foundation-log-D17
   - VOX-DRAFT-foundation-log-D18
+  - VOX-DRAFT-foundation-log-D19
 ---
 
 # Vox Foundation: Development Log
@@ -67,8 +68,9 @@ endpoints; VOX-DRAFT-foundation-log-D10 to VOX-DRAFT-foundation-log-D14 in its
 second part, the in-image carrier; VOX-DRAFT-foundation-log-D15 and
 VOX-DRAFT-foundation-log-D16 in its third, the carrier conformance suite; and
 VOX-DRAFT-foundation-log-D17 and VOX-DRAFT-foundation-log-D18 in its fourth,
-the fault-injecting carrier; each where VOX-0002 left a choice open or a
-reading to settle.
+the fault-injecting carrier; and VOX-DRAFT-foundation-log-D19 in step 4, the
+effects executor; each where VOX-0002 left a choice open or a reading to
+settle.
 
 ### VOX-DRAFT-foundation-log-D1 — Until VOX-O20 is answered, complex numbers are refused and arrays that are not simple cross as simple copies
 
@@ -637,6 +639,57 @@ need it); faults chosen at random, with a seed (not taken: a failure should be
 reproduced by reading the test); delays in seconds only (not taken: a test
 would wait on time, which Square forbids, where it can wait on a gate).
 
+### VOX-DRAFT-foundation-log-D19 — The effects executor is a system of its own, with one carrier for each transaction, and its commit returns a report
+
+**Status:** Proposed
+**Context:** VOX-D16 has Vox supply a worked example of an effects executor:
+effects queued as words during an act phase, submitted as a chain at commit,
+and discarded if the act fails, with a test double of a branch; it demonstrates
+a chain whose third word fails after the first two have taken effect, what its
+completions report, how the application reconciles it, and that
+`retry-submission` is offered only where VOX-D18 allows. Seed's design snapshots
+`of-state` on entry to a transaction and restores it if the act fails
+(SEED-0009, "Transactions"). VOX-D2 names the systems `vox` and `vox/test`;
+VOX-0002's table of files puts the executor in `src/examples/effects.lisp`. A
+chain goes through one carrier to one endpoint (VOX-D10). How the example
+loads, what an act phase may queue, and how a commit reports were left open;
+the steward chose the answers below.
+**Decision:** The executor is the secondary system `vox/examples`, which adds
+no dependency, in the package `vox.effects`; Vox's tests depend on it, and Seed
+loads it to adopt the executor. `with-transaction` takes a carrier and,
+optionally, a place holding the branch's state, which it copies as a tree on
+entry; it binds a fresh queue of effects and runs the act phase. If the act
+phase unwinds, the queue is discarded and the place restored, and no effect
+runs; if it returns, the queued words are submitted as one chain, and
+`with-transaction` returns the act phase's value and the commit's report. A
+transaction has one carrier: `queue-effect` refuses an effect for another while
+acting, failing the act phase, since effects spread over several endpoints need
+a coordinator (VOX-O44). `queue-effect` checks and copies the payload when it is
+queued, so that a payload outside Datum fails the act phase and later changes to
+the act phase's data do not reach the effect. A transaction begun within
+another's act phase joins it: its effects commit with the enclosing
+transaction's, and its unwinding discards only its own. The commit awaits each
+completion within its word's deadline and returns a report, never signalling
+for a chain that did not succeed whole: an outcome for each effect, read from
+its completion as it stands — so that one whose wait ended is reported
+outstanding until it arrives — or unsubmitted, if the submission was abandoned
+at admission, whose `vox-timeout` or `vox-unavailable` reaches the caller with
+its restarts. The report says which effects were applied, which ended the
+chain, which were skipped, which are outstanding, and whether a retry is
+allowed for each, as `retry-allowed-p`, now exported, decides. The worked
+example reconciles from the report by recording in the branch's state the
+operations not known to have been applied; it undoes nothing.
+**Alternatives:** The executor in the system `vox` (not taken: the library
+would carry an example); one chain for each carrier, submitted in turn (not
+taken: a coordinator in all but name, with no recovery between chains); a
+condition signalled for a partial commit (not taken: partial application is an
+outcome to reconcile, and a signal invites unwinding past it); a commit that
+returns its completions at once (not taken: the report would say nothing until
+read again, and Seed's commit needs to know what was applied); copying the
+payload only at submission (not taken: the act phase may change its data after
+queueing, and a payload outside Datum would be found only after the act phase
+had committed).
+
 ## Implementation
 
 ### `vox.asd`
@@ -717,9 +770,6 @@ Table: Files added in step 1, in commit `317e36d`.
   (VOX-DRAFT-foundation-log-D2).
 - **A canonical NaN on implementations other than SBCL** waits on the codec's
   step (VOX-DRAFT-foundation-log-D5).
-- **Commit-pinned references for the fourth part of step 3.** Its installment
-  names files and functions; references pinned to the commit that holds it are
-  added once the steward has made it.
 - **Conformance between images.** The conformance suite assumes both endpoints
   in the image that runs it (VOX-DRAFT-foundation-log-D16); a carrier between
   two processes needs a way to run the serving side in the other.
@@ -728,7 +778,15 @@ Table: Files added in step 1, in commit `317e36d`.
   open to revision when a carrier between processes is built.
 - **Asking a peer what became of a word** of unknown outcome is left, as
   VOX-D17 has it, to the carriers that can lose words, and their Plans.
-- **Step 4** of VOX-0002's roadmap: the effects executor.
+- **Commit-pinned references for step 4.** Its installment names files and
+  functions; references pinned to the commit that holds it are added once the
+  steward has made it.
+- **Seed's adoption** of the protocol and the executor, and its `grow` adapter,
+  are Seed's work, in a Plan of its own (VOX-D16), as is how a commit recovers
+  (VOX-O44).
+- **Step 5** of VOX-0002's roadmap: the Spec of the encoding and its corpus, with
+  the walker kept as its oracle (VOX-D22, VOX-D23, VOX-D12), written while
+  SpecOps builds recursion.
 
 ## Update 2026-12-29 — Step 2: Datum in the image
 
@@ -1222,21 +1280,23 @@ and `:refused`, from handlers and from a word delayed past its deadline;
 ### `src/faults.lisp`
 
 The class `fault-carrier` and `make-fault-carrier`, wrapping a carrier, with a
-function giving each word's faults and a grace of one second by default.
+function giving each word's faults and a grace of one second by default
+(`src/faults.lisp:fault-carrier@0c59a70`).
 `vox-submit` signals `vox-unavailable` for a word refused admission or a
-carrier whose peer has ended, with its restarts (`signal-unavailable`);
+carrier whose peer has ended, with its restarts (`src/faults.lisp:signal-unavailable@0c59a70`);
 otherwise it makes a completion and a record for each word, numbering it as its
 submitter would and giving it a deadline as the carrier it wraps would
-(`submit-with-faults`). A word dropped ends `:unknown` at once; a word lost is
+(`src/faults.lisp:submit-with-faults@0c59a70`). A word dropped ends `:unknown` at once; a word lost is
 ended `:unknown` by a timer at its deadline and grace; a delayed word is
 delivered by a courier thread unless it was cancelled or the peer ended
-meanwhile (`deliver-delayed`); and any other is forwarded on the submitting
-thread (`forward-records`), delivered twice if asked. Each completion is
+meanwhile (`src/faults.lisp:deliver-delayed@0c59a70`); and any other is forwarded on the submitting
+thread (`src/faults.lisp:forward-records@0c59a70`), delivered twice if asked. Each completion is
 delivered at once if it has arrived and no fault is asked of it, and otherwise
 by a watcher thread that applies the faults of its completion and the deadline
-and grace (`watch-record`). `cancel-word` withdraws a word not yet delivered,
+and grace (`src/faults.lisp:watch-record@0c59a70`). `cancel-word` withdraws a word not yet delivered,
 or asks the carrier it wraps to withdraw one delivered; `end-peer` ends the
-peer as VOX-DRAFT-foundation-log-D17 has it. The state of each record — held,
+peer as VOX-DRAFT-foundation-log-D17 has it
+(`src/faults.lisp:cancel-word@0c59a70`, `src/faults.lisp:end-peer@0c59a70`). The state of each record — held,
 delivered, lost, cancelled, ended — changes under the carrier's lock.
 `vox-unavailable` joins the conditions.
 
@@ -1258,7 +1318,12 @@ words and completions reordered, each reaching its own word; a word delayed
 past its deadline, refused without running; a delayed completion received by
 waiting again; a chain whose middle completion is lost, reporting what ran; a
 word withdrawn before it is delivered; and a peer's end, cancelling what was
-not delivered and leaving what was `:unknown`.
+not delivered and leaving what was `:unknown`. Among them, pinned to commit
+`0c59a70`:
+`test/test-faults.lisp:a-retried-word-of-unknown-outcome-runs-once-where-duplicates-are-suppressed@0c59a70`,
+`test/test-faults.lisp:a-word-lost-silently-ends-unknown-at-its-deadline@0c59a70`,
+and
+`test/test-faults.lisp:when-the-peer-ends-undelivered-words-are-cancelled-and-delivered-unknown@0c59a70`.
 
 ### Tidying
 
@@ -1268,7 +1333,8 @@ headers of four test files were wrapped.
 
 ### Verification of the fourth part
 
-Run with the command above, from a clean cache of compiled files: 238 tests,
+Run with the command above, from a clean cache of compiled files, at commit
+`0c59a70`: 238 tests,
 of which 63 are conformance tests run against each of the two carriers, 802
 checks, 100% pass, in about four seconds, most of it the timeouts and
 deadlines the tests wait out; the library and its tests compile without
@@ -1281,7 +1347,7 @@ tests of the retried word of unknown outcome and of the word delivered twice.
 
 ### Files of the fourth part
 
-Table: Files added or changed in the fourth part of step 3, to be committed by the steward.
+Table: Files added or changed in the fourth part of step 3, in commit `0c59a70`.
 
 | File | Action | Description |
 |------|--------|-------------|
@@ -1295,3 +1361,79 @@ Table: Files added or changed in the fourth part of step 3, to be committed by t
 | `test/test-faults.lisp` | **New** | Faults injected around the carrier under test |
 | `test/test-admission.lisp`, `test/test-cancellation.lisp`, `test/test-duplicates.lisp`, `test/test-submitting.lisp`, `test/test-serving.lisp` | Modified | Headers and lines wrapped |
 | `doc/Log.Foundation.md` | Modified | This installment, the third part's pinned references, and two decisions |
+
+## Update 2026-12-31 — Step 4: the effects executor
+
+Step 4 builds VOX-D16's worked effects executor, the last step before Seed may
+rely on Vox: VOX-0002's roadmap asks that steps 1 to 4 be done and the suite
+pass with faults injected, and both now hold. It makes the decision
+VOX-DRAFT-foundation-log-D19, whose four questions the steward answered before
+it began, and exports `retry-allowed-p` from `vox`, so that the executor's
+report can say which effects may be retried without reaching into the library.
+
+### `src/examples/effects.lisp`
+
+The system `vox/examples` and the package `vox.effects`. `with-transaction`
+runs an act phase with a fresh queue, snapshotting a place holding the branch's
+state, and on its return submits the queue as one chain through `commit`; on
+its unwinding it discards the queue and restores the place; within another
+transaction it joins it. `queue-effect` refuses an effect outside an act phase
+or for another carrier, and checks and copies the payload. `commit` awaits each
+completion within its deadline and makes a `commit-report` of one
+`effect-outcome` for each effect, whose status is read from its completion as it
+stands; `report-applied`, `report-ended-by`, `report-skipped`,
+`report-outstanding`, `report-unsubmitted`, and `report-complete-p` read the
+report, and `effect-retry-allowed-p` says whether an effect may be retried.
+
+The worked example follows. `make-notes-services` makes an endpoint serving
+`:store`, effecting and suppressing duplicates; `:index`, idempotent; and
+`:notify`, effecting, each with a payload's shape, keeping what each has done,
+and any of them made to fail as a service that is down. `notes-branch`, the
+test double of a Seed branch, holds a plist of state, as `of-state` is;
+`post-note` adds a note in an act phase that queues its three effects, fails on
+an empty note, and reconciles from the report by recording the operations not
+known to have been applied.
+
+### Tests
+
+The suite `effects`, in `test/test-effects.lisp`, runs the executor through an
+in-image carrier, wrapped in a fault carrier where a test injects faults. It
+tests: effects running only once the act phase returns; a note posted, its
+effects reported applied; a failed act phase restoring the state and running no
+effect; effects refused outside an act phase, for another carrier, or with a
+payload outside Datum, the last two failing the act phase; a payload copied when
+queued; an empty transaction; a transaction within another joining it, and
+failing alone. Then VOX-D16's demonstration: a chain whose third effect,
+`:notify`, fails after `:store` and `:index` took effect — the report, the
+services' records, the branch keeping its note and recording `:notify`
+unapplied, and no retry offered for the effecting word; an idempotent `:index`
+failing, `:notify` skipped, and a retry applying the index once its service is
+up; the store's completion lost after it ran, its outcome unknown while the
+effects after it ran, and a retry receiving the recorded outcome without storing
+the note twice; an effect whose wait ended reported outstanding, and complete
+once its completion arrived; and a chain the carrier could not take, abandoned,
+every effect unsubmitted and recorded unapplied.
+
+### Verification of step 4
+
+Run with the command above, from a clean cache of compiled files: 252 tests,
+862 checks, 100% pass; the library, the example, and the tests compile without
+warnings. The suites `effects` and `carriers` passed 180 runs together in six
+images run at once, leaving no thread but the main one once the graces of the
+last runs had passed. As a check of the tests, an image whose `queue-effect` did
+not copy the payload failed the test of copying, and one whose commit did not
+await its completions failed nine of the fourteen tests.
+
+### Files of step 4
+
+Table: Files added or changed in step 4, to be committed by the steward.
+
+| File | Action | Description |
+|------|--------|-------------|
+| `vox.asd` | Modified | The system `vox/examples`; the test system depends on it and loads the new test file |
+| `src/package.lisp` | Modified | Exports `retry-allowed-p` |
+| `src/examples/effects.lisp` | **New** | The effects executor, its reports, and the worked example of a branch of notes |
+| `test/package.lisp` | Modified | Uses `vox.effects` |
+| `test/helpers.lisp` | Modified | The suite `effects` |
+| `test/test-effects.lisp` | **New** | The executor and VOX-D16's demonstration |
+| `doc/Log.Foundation.md` | Modified | This installment, step 3's last pinned references, and one decision |
