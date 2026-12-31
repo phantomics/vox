@@ -5,7 +5,7 @@
 ;;;; fork (03b47a9 or later), not the Quicklisp release (Spec.Square.md §3).
 
 (defpackage #:vox-tests
-  (:use #:cl #:vox)
+  (:use #:cl #:vox #:vox.effects)
   (:import-from #:fiveam
                 #:def-suite #:in-suite #:def-test
                 #:is #:is-true #:is-false #:signals #:finishes

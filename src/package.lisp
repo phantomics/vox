@@ -54,7 +54,7 @@ endpoints by carriers, with payloads checked against profiles such as Datum.")
    #:vox-timeout #:vox-timeout-waiting-for #:vox-timeout-seconds #:vox-timeout-completion
    #:vox-remote-error #:vox-remote-error-completion #:vox-remote-error-status
    #:vox-remote-error-detail
-   #:wait-again #:retry-submission
+   #:wait-again #:retry-submission #:retry-allowed-p
    ;; The in-image carrier
    #:in-image-carrier #:make-in-image-carrier #:carrier-capacity
    #:carrier-completion-capacity #:carrier-chain-limit #:carrier-immediate-p

@@ -160,9 +160,14 @@ by a fault carrier wrapping the carrier under test"
 stopping, and immediate mode"
   :in carriers)
 
+(def-suite effects
+  :description "The worked effects executor: effects queued while acting, committed as a chain,
+discarded if the act fails, and reported for reconciliation"
+  :in vox)
+
 ;;; Runners (Spec.Square.md §11)
 
-(defparameter *fast-suites* '(systems datum protocol carriers)
+(defparameter *fast-suites* '(systems datum protocol carriers effects)
   "The child suites run when slow suites are skipped; every suite but those named *-slow.")
 
 (defun run-all-tests (&key skip-slow)

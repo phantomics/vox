@@ -19,13 +19,23 @@
                (:file "in-image")
                (:file "faults")))
 
+(asdf:defsystem #:vox/examples
+  :description "Worked examples of Vox's use: the effects executor of VOX-D16."
+  :author "Andrew Sengul"
+  :license "BSD"
+  :version "0.0.1"
+  :serial t
+  :depends-on (#:vox)
+  :pathname "src/examples/"
+  :components ((:file "effects")))
+
 (asdf:defsystem #:vox/test
   :description "Test suite for Vox (FiveAM and cl-hamcrest)."
   :author "Andrew Sengul"
   :license "BSD"
   :version "0.0.1"
   :serial t
-  :depends-on (#:vox #:fiveam #:hamcrest/fiveam)
+  :depends-on (#:vox #:vox/examples #:fiveam #:hamcrest/fiveam)
   :pathname "test/"
   :components ((:file "package")
                (:file "helpers")
@@ -48,6 +58,7 @@
                (:file "test-authorization")
                (:file "test-duplicates")
                (:file "test-faults")
-               (:file "test-in-image"))
+               (:file "test-in-image")
+               (:file "test-effects"))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:vox-tests '#:run-all-tests)))
