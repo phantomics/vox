@@ -121,7 +121,8 @@ one, and is refused where it does not (VOX-D5, VOX-D21)."
                                           (:other :type :any))))
         (payload)
       (list :descriptor (symbol-descriptor-p (getf payload :class))))
-    (assert-that (nth-value 2 (serve-now server (make-word :strict (list 'vox-tests-unregistered:other))
+    (assert-that (nth-value 2 (serve-now server
+                                         (make-word :strict (list 'vox-tests-unregistered:other))
                                          :client client))
                  (has-plist-entries :code :invalid-payload :path '(0) :reason :unresolved-symbol))
     (multiple-value-bind (status result)
@@ -130,7 +131,8 @@ one, and is refused where it does not (VOX-D5, VOX-D21)."
       (is (eq :succeeded status))
       (is (equal '(:descriptor t) result)))
     (assert-that (nth-value 2 (serve-now server
-                                         (make-word :lenient (list :other 'vox-tests-unregistered:other))
+                                         (make-word :lenient
+                                                    (list :other 'vox-tests-unregistered:other))
                                          :client client))
                  (has-plist-entries :code :invalid-payload :path '(:other) :reason :type))))
 

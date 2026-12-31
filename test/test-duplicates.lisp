@@ -1,9 +1,10 @@
 ;;;; test/test-duplicates.lisp — Conformance: duplicates suppressed where an operation promises it
 ;;;; (VOX-D17, VOX-D18, VOX-DRAFT-foundation-log-D7, VOX-DRAFT-foundation-log-D14).
 ;;;;
-;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads. A duplicate is the same word submitted again, under its own identifier. The
-;;;; test of retention sleeps a sixteenth of a second, since what it tests is the passing of
-;;;; time; no other test sleeps.
+;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads. A
+;;;; duplicate is the same word submitted again, under its own identifier. The test of retention
+;;;; sleeps a sixteenth of a second, since what it tests is the passing of time; no other test
+;;;; sleeps.
 
 (in-package #:vox-tests)
 (in-conformance-topic duplicates)

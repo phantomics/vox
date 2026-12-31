@@ -87,7 +87,8 @@ operation, the code, and the condition, kept here and disclosed only as it choos
    (last-id :initform 0)
    (lock :initform (bt2:make-lock :name "Vox endpoint") :reader endpoint-lock)
    (worker-count :initarg :workers :initform 1 :reader endpoint-worker-count
-                 :documentation "How many worker threads serve the words carriers bring it (VOX-D9).")
+                 :documentation "How many worker threads serve the words carriers bring it
+(VOX-D9).")
    (queue :initform (lparallel.queue:make-queue) :reader endpoint-queue
           :documentation "The queue its workers take chains of words from, shared by every carrier
 it serves.")

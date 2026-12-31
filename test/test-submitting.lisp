@@ -1,9 +1,9 @@
 ;;;; test/test-submitting.lisp — Conformance: submitting and awaiting words (VOX-D7, VOX-D8,
 ;;;; VOX-D18, VOX-D19, VOX-DRAFT-foundation-log-D13).
 ;;;;
-;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads. Each test stops its
-;;;; endpoints when it ends; a handler held at a gate waits no more than seconds, and the
-;;;; timeouts tested are of a twentieth of a second.
+;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads. Each
+;;;; test stops its endpoints when it ends; a handler held at a gate waits no more than seconds, and
+;;;; the timeouts tested are of a twentieth of a second.
 
 (in-package #:vox-tests)
 (in-conformance-topic submitting)

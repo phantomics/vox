@@ -64,7 +64,8 @@ stops waiting for it, or NIL for the default the carrier gives when it is submit
    (flags :initarg :flags :initform nil :accessor word-flags
           :documentation "Keywords flagging the word, :chain first among them, which a carrier
 sets on each word of a chain but the last when the chain is submitted (VOX-D10)."))
-  (:documentation "A Vox word: work an endpoint asks another to do, carried by a carrier (VOX-D6)."))
+  (:documentation "A Vox word: work an endpoint asks another to do, carried by a carrier
+(VOX-D6)."))
 
 (defun make-word (operation payload &key buffers deadline authority chain)
   "Make a word asking for OPERATION, a keyword, on PAYLOAD. DEADLINE is a moment made by

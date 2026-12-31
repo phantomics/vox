@@ -1,8 +1,9 @@
 ;;;; test/test-cancellation.lisp — Conformance: withdrawing words that have not started (VOX-D7,
 ;;;; VOX-D20, VOX-DRAFT-foundation-log-D13).
 ;;;;
-;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads: a handler held at a gate occupies the one worker, so that the words behind
-;;;; it have not started when the test cancels them.
+;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads: a
+;;;; handler held at a gate occupies the one worker, so that the words behind it have not started
+;;;; when the test cancels them.
 
 (in-package #:vox-tests)
 (in-conformance-topic cancellation)

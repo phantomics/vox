@@ -132,3 +132,13 @@ caller's restarts.")
                (format stream "The word ended ~s, with the detail ~s."
                        (vox-remote-error-status condition)
                        (vox-remote-error-detail condition))))))
+
+(define-condition vox-unavailable (error)
+  ((carrier :initarg :carrier :reader vox-unavailable-carrier
+            :documentation "The carrier that could not take the word."))
+  (:documentation "A carrier could not take a word at all: its peer is gone, or the word was lost
+before admission (VOX-DRAFT-foundation-log-D17). Nothing was queued, and the word did not run.")
+  (:report (lambda (condition stream)
+             (format stream "The carrier ~a cannot take the word: its peer is unavailable. ~
+                             Nothing was queued."
+                     (vox-unavailable-carrier condition)))))

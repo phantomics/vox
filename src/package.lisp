@@ -57,4 +57,8 @@ endpoints by carriers, with payloads checked against profiles such as Datum.")
    #:wait-again #:retry-submission
    ;; The in-image carrier
    #:in-image-carrier #:make-in-image-carrier #:carrier-capacity
-   #:carrier-completion-capacity #:carrier-chain-limit #:carrier-immediate-p))
+   #:carrier-completion-capacity #:carrier-chain-limit #:carrier-immediate-p
+   ;; The fault-injecting carrier
+   #:fault-carrier #:make-fault-carrier #:fault-carrier-inner #:fault-carrier-faults
+   #:fault-carrier-grace #:fault-carrier-ended-p #:end-peer
+   #:vox-unavailable #:vox-unavailable-carrier))

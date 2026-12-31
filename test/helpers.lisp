@@ -12,11 +12,13 @@
   :description "Root suite for all Vox tests")
 
 (def-suite systems
-  :description "The systems vox and vox/test: the dependencies and the behaviour of them Vox relies on"
+  :description "The systems vox and vox/test: the dependencies and the behaviour of them Vox
+relies on"
   :in vox)
 
 (def-suite datum
-  :description "The Datum profile within one image: checking, copying, symbols, limits, and equality"
+  :description "The Datum profile within one image: checking, copying, symbols, limits, and
+equality"
   :in vox)
 
 (def-suite datum-values
@@ -32,7 +34,8 @@
   :in datum)
 
 (def-suite datum-limits
-  :description "The Datum profile's limits, their defaults and tightening, and the estimate of octets"
+  :description "The Datum profile's limits, their defaults and tightening, and the estimate of
+octets"
   :in datum)
 
 (def-suite datum-equality
@@ -65,7 +68,7 @@ carrier uses"
   :in vox)
 
 ;;; The carrier conformance suite (VOX-0002, "Testing every carrier alike") is written once, in
-;;; the files test-submitting.lisp to test-duplicates.lisp, with DEF-CONFORMANCE-TEST, and run
+;;; the files test-submitting.lisp to test-faults.lisp, with DEF-CONFORMANCE-TEST, and run
 ;;; against every carrier of *CONFORMANCE-CARRIERS*: each test is defined once for each carrier,
 ;;; in that carrier's suite of the test's topic. Each carrier's suites are listed here.
 
@@ -104,6 +107,53 @@ carrier uses"
 (def-suite in-image-duplicates
   :description "Duplicates of a word suppressed where its operation promises it"
   :in conformance-in-image)
+
+(def-suite in-image-faults
+  :description "Words and completions lost, delayed, duplicated, and reordered, and a peer ended,
+by a fault carrier wrapping the carrier under test"
+  :in conformance-in-image)
+
+(def-suite conformance-wrapped
+  :description "The carrier conformance suite, run against the in-image carrier wrapped in a fault
+carrier injecting no faults"
+  :in carriers)
+
+(def-suite wrapped-submitting
+  :description "Submitting and awaiting, remote errors and their restarts, timeouts"
+  :in conformance-wrapped)
+
+(def-suite wrapped-admission
+  :description "Places for words and for completions, admitted whole or not at all"
+  :in conformance-wrapped)
+
+(def-suite wrapped-chains
+  :description "Chains carried out in order, ended by a word that does not succeed"
+  :in conformance-wrapped)
+
+(def-suite wrapped-cancellation
+  :description "Withdrawing words that have not started, and who may withdraw them"
+  :in conformance-wrapped)
+
+(def-suite wrapped-nesting
+  :description "Calls made from handlers: inline calls, cycles, call graphs, propagated deadlines"
+  :in conformance-wrapped)
+
+(def-suite wrapped-workers
+  :description "A worker lost in a handler, its word's outcome unknown, and its replacement"
+  :in conformance-wrapped)
+
+(def-suite wrapped-authorization
+  :description "Authorization of operations, sessions, objects, and buffers, decided apart"
+  :in conformance-wrapped)
+
+(def-suite wrapped-duplicates
+  :description "Duplicates of a word suppressed where its operation promises it"
+  :in conformance-wrapped)
+
+(def-suite wrapped-faults
+  :description "Words and completions lost, delayed, duplicated, and reordered, and a peer ended,
+by a fault carrier wrapping the carrier under test"
+  :in conformance-wrapped)
 
 (def-suite in-image
   :description "The in-image carrier's own: its defaults, its endpoint's named and parallel workers,
@@ -259,7 +309,8 @@ return its status."
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defparameter *conformance-carriers*
-    '((in-image make-in-image-carrier))
+    '((in-image make-in-image-carrier)
+      (wrapped make-wrapped-carrier))
     "Each carrier the conformance suite runs against: its name, which prefixes its suites and its
 tests, and the function that makes one, of the keywords :client, :server, :capacity,
 :completion-capacity, and :chain-limit.")
@@ -271,6 +322,10 @@ sets a suite.")
   (defun conformance-symbol (&rest parts)
     "The symbol in VOX-TESTS named by PARTS, joined."
     (intern (format nil "~{~a~}" parts) '#:vox-tests)))
+
+(defun make-wrapped-carrier (&rest arguments)
+  "An in-image carrier made with ARGUMENTS, wrapped in a fault carrier injecting no faults."
+  (make-fault-carrier :inner (apply #'make-in-image-carrier arguments)))
 
 (defvar *carrier-maker* #'make-in-image-carrier
   "The function making the carrier a conformance test runs against.")

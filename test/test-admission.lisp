@@ -1,8 +1,9 @@
 ;;;; test/test-admission.lisp — Conformance: admission to a carrier (VOX-D7, VOX-D9, VOX-D10,
 ;;;; VOX-DRAFT-foundation-log-D10).
 ;;;;
-;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads: a handler held at a gate occupies the one worker while the test fills the
-;;;; carrier's places. The timeouts tested are of a twentieth of a second.
+;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads: a
+;;;; handler held at a gate occupies the one worker while the test fills the carrier's places. The
+;;;; timeouts tested are of a twentieth of a second.
 
 (in-package #:vox-tests)
 (in-conformance-topic admission)

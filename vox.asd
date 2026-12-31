@@ -16,7 +16,8 @@
                (:file "protocol")
                (:file "endpoint")
                (:file "carrier")
-               (:file "in-image")))
+               (:file "in-image")
+               (:file "faults")))
 
 (asdf:defsystem #:vox/test
   :description "Test suite for Vox (FiveAM and cl-hamcrest)."
@@ -46,6 +47,7 @@
                (:file "test-workers")
                (:file "test-authorization")
                (:file "test-duplicates")
+               (:file "test-faults")
                (:file "test-in-image"))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:vox-tests '#:run-all-tests)))

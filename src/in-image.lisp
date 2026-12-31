@@ -234,21 +234,20 @@ SECONDS for them to open. True if they were taken; otherwise none is."
     (decf (carrier-queued carrier) count)
     (bt2:condition-broadcast (carrier-space carrier))))
 
+(defun admission-limit (entries timeout first)
+  "The seconds a wait for ENTRIES' admission may last: TIMEOUT, or on a wait after the first,
+*DEFAULT-DEADLINE*; and on the first, no later than the earliest of their deadlines."
+  (flet ((left (entry) (seconds-until (call-context-deadline (entry-context entry)))))
+    (reduce #'min (remove nil (list (or timeout (and (not first) *default-deadline*))
+                                    (and first (reduce #'min entries :key #'left)))))))
+
 (defun admit-or-time-out (carrier entries timeout)
   "Admit ENTRIES to CARRIER whole, within TIMEOUT seconds and never past their deadline, or signal
 VOX-TIMEOUT, with the restarts WAIT-AGAIN and ABORT. True if they were admitted, and NIL if the
 submission was abandoned."
   (let ((first t))
     (loop
-      (let ((seconds (let ((limits (remove nil
-                                           (list (or timeout (and (not first) *default-deadline*))
-                                                 (and first
-                                                      (reduce #'min entries
-                                                              :key (lambda (entry)
-                                                                     (seconds-until
-                                                                      (call-context-deadline
-                                                                       (entry-context entry))))))))))
-                       (reduce #'min limits))))
+      (let ((seconds (admission-limit entries timeout first)))
         (when (admit carrier (length entries) seconds)
           (dolist (entry entries)
             (setf (entry-reserved entry) t))
