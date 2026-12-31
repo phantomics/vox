@@ -29,6 +29,8 @@ decisions:
   - VOX-DRAFT-foundation-log-D14
   - VOX-DRAFT-foundation-log-D15
   - VOX-DRAFT-foundation-log-D16
+  - VOX-DRAFT-foundation-log-D17
+  - VOX-DRAFT-foundation-log-D18
 ---
 
 # Vox Foundation: Development Log
@@ -62,9 +64,11 @@ VOX-DRAFT-foundation-log-D1 to VOX-DRAFT-foundation-log-D5 below were made in
 step 2, Datum in the image; VOX-DRAFT-foundation-log-D6 to
 VOX-DRAFT-foundation-log-D9 in the first part of step 3, the protocol and
 endpoints; VOX-DRAFT-foundation-log-D10 to VOX-DRAFT-foundation-log-D14 in its
-second part, the in-image carrier; and VOX-DRAFT-foundation-log-D15 and
-VOX-DRAFT-foundation-log-D16 in its third, the carrier conformance suite; each
-where VOX-0002 left a choice open or a reading to settle.
+second part, the in-image carrier; VOX-DRAFT-foundation-log-D15 and
+VOX-DRAFT-foundation-log-D16 in its third, the carrier conformance suite; and
+VOX-DRAFT-foundation-log-D17 and VOX-DRAFT-foundation-log-D18 in its fourth,
+the fault-injecting carrier; each where VOX-0002 left a choice open or a
+reading to settle.
 
 ### VOX-DRAFT-foundation-log-D1 — Until VOX-O20 is answered, complex numbers are refused and arrays that are not simple cross as simple copies
 
@@ -562,6 +566,77 @@ by a macro (not taken: the hierarchy would no longer be read from
 `test/helpers.lisp`, as Square requires); a test defined by hand for each
 carrier (not taken: the copies would drift apart).
 
+### VOX-DRAFT-foundation-log-D17 — A carrier that can lose words reports a word it cannot take, ends a lost one unknown, and cancels what it never delivered
+
+**Status:** Proposed
+**Context:** VOX-D17 ends a word `:unknown` when it may have run and no
+completion can say which, "on later carriers, when the carrier or the peer is
+lost after the word was submitted", and leaves the restart that asks a peer
+what became of it to those carriers' Plans. VOX-D7 signals `vox-timeout` when no
+place opens, and queues nothing. Neither says how a carrier reports a word it
+cannot take at all, when a word whose completion never arrives ends — its
+completion place must be released, or the carrier stalls as VOX-O33 warns —
+or what the words outstanding to a peer that ends become. The steward chose the
+answers below.
+**Decision:** A carrier that cannot take a word at all — its peer gone, or the
+word lost before admission — signals `vox-unavailable` from `vox-submit`,
+carrying the carrier, with the restarts `wait-again`, which tries the
+submission again, and `abort`, which returns `NIL`; nothing is queued, and the
+word did not run. A loss the carrier detects — a word or a completion lost in
+transit, or its peer ended — ends each word concerned `:unknown` at once. A
+carrier that can lose words also ends `:unknown` a word whose completion has
+not arrived by its deadline and a grace the carrier sets, so that its place is
+released even when no loss is detected; a completion arriving later is
+discarded. The grace keeps a completion already on its way, such as that of a
+word refused for its passed deadline a moment after it, from being taken for
+lost. When the serving peer ends, the words the carrier knows it never
+delivered end `:cancelled`, since they cannot have run, and those delivered
+without a completion end `:unknown`; later submissions signal
+`vox-unavailable`. These statuses carry no failure code, as
+VOX-DRAFT-foundation-log-D13 has it.
+**Alternatives:** `vox-timeout` for a word that cannot be taken (not taken: it
+says the carrier is full, not that its peer is gone); a word that cannot be
+taken resolved `:refused` with a new code `:unavailable` (not taken: the
+serving endpoint did not decline it, and the codes grow only by decision); a
+lost word ended only when a loss is detected (not taken: a silent loss would
+hold its place for ever); a lost word ended at its deadline exactly (not
+taken: completions on their way would be discarded); every outstanding word
+`:unknown` when the peer ends (not taken: a word known never delivered is known
+not to have run, and may be submitted again safely).
+
+### VOX-DRAFT-foundation-log-D18 — The fault-injecting carrier is part of the library, wraps any carrier, and injects only the faults asked of it
+
+**Status:** Proposed
+**Context:** VOX-0002's "Testing every carrier alike" gives the conformance
+suite a fault-injecting carrier, wrapping another, that drops, delays,
+duplicates, and reorders words and completions, ends a peer, and loses a word
+before admission and after its effect but before its completion, so that every
+status of VOX-D17 is exercised. VOX-D16's worked effects executor is to
+demonstrate a chain that fails partway, and Seed's tests of its own executor
+will need partial failure too. The steward chose that the carrier be part of
+the library, and that the conformance suite run through it injecting nothing.
+**Decision:** `fault-carrier`, in `src/faults.lisp`, wraps any carrier and
+forwards words through it, behaving as a carrier that can lose words, under
+VOX-DRAFT-foundation-log-D17. It injects only the faults its function gives
+for each word — a plist of `:refuse-admission`, `:drop-word`, `:lose-word`,
+`:delay-word`, `:duplicate-word`, `:drop-completion`, `:lose-completion`,
+`:delay-completion`, and `:duplicate-completion` — so that tests are
+deterministic; a delay is seconds, or a function called first, such as a gate a
+test opens, and reordering is made by delaying. `end-peer` ends its serving
+peer. A word with no delay is forwarded on the submitting thread, so that
+admission, its timeout, and inline calls behave as through the carrier it
+wraps, and a completion that has arrived with no fault asked of it is delivered
+before `vox-submit` returns; otherwise a thread of the fault carrier delivers
+it. A completion delayed past the deadline and grace is discarded when it is
+delivered. The conformance suite runs whole against the in-image carrier
+wrapped in a fault carrier injecting nothing, the carrier `wrapped`, and its
+topic `faults` wraps each carrier under test in a fault carrier and injects
+each fault.
+**Alternatives:** A fixture of Vox's test system only (not taken: Seed's tests
+need it); faults chosen at random, with a seed (not taken: a failure should be
+reproduced by reading the test); delays in seconds only (not taken: a test
+would wait on time, which Square forbids, where it can wait on a gate).
+
 ## Implementation
 
 ### `vox.asd`
@@ -642,20 +717,17 @@ Table: Files added in step 1, in commit `317e36d`.
   (VOX-DRAFT-foundation-log-D2).
 - **A canonical NaN on implementations other than SBCL** waits on the codec's
   step (VOX-DRAFT-foundation-log-D5).
-- **Commit-pinned references for the third part of step 3.** Its installment
+- **Commit-pinned references for the fourth part of step 3.** Its installment
   names files and functions; references pinned to the commit that holds it are
   added once the steward has made it.
-- **The rest of step 3:** the conformance suite's fault-injecting carrier,
-  wrapping another, which drops, delays, duplicates, and reorders words and
-  completions, ends a peer, and loses a word before admission and after its
-  effect but before its completion, so that every status of VOX-D17 is
-  exercised.
 - **Conformance between images.** The conformance suite assumes both endpoints
   in the image that runs it (VOX-DRAFT-foundation-log-D16); a carrier between
   two processes needs a way to run the serving side in the other.
-- **Completions resolved directly** (VOX-DRAFT-foundation-log-D10) are to be
-  revisited if the conformance suite or the fault-injecting carrier finds a
-  fault in them.
+- **Completions resolved directly** (VOX-DRAFT-foundation-log-D10) found no
+  fault under the conformance suite or the fault-injecting carrier; they stay
+  open to revision when a carrier between processes is built.
+- **Asking a peer what became of a word** of unknown outcome is left, as
+  VOX-D17 has it, to the carriers that can lose words, and their Plans.
 - **Step 4** of VOX-0002's roadmap: the effects executor.
 
 ## Update 2026-12-29 — Step 2: Datum in the image
@@ -1057,13 +1129,16 @@ fault-injecting carrier is the fourth part.
 
 ### The suite and its definition
 
-`test/helpers.lisp` lists the carriers in `*conformance-carriers*`, and the
-suite `carriers` holds, for each, a suite `conformance-<carrier>` with one child
+`test/helpers.lisp` lists the carriers in `*conformance-carriers*`
+(`test/helpers.lisp:*conformance-carriers*@5f35a6c`), and the suite `carriers`
+holds, for each, a suite `conformance-<carrier>` with one child
 for each of the eight topics — `submitting`, `admission`, `chains`,
 `cancellation`, `nesting`, `workers`, `authorization`, and `duplicates` — and
 the in-image carrier's own suite, `in-image`. `def-conformance-test` and
 `in-conformance-topic` define the tests, and `make-test-carrier` makes the
-carrier under test, as VOX-DRAFT-foundation-log-D16 has it. The tests of the
+carrier under test, as VOX-DRAFT-foundation-log-D16 has it
+(`test/helpers.lisp:def-conformance-test@5f35a6c`,
+`test/helpers.lisp:make-test-carrier@5f35a6c`). The tests of the
 second part's seven files are now conformance tests, the same tests with their
 carriers made by `make-test-carrier`; a test that named the in-image carrier's
 worker thread now asks only that a handler run on another thread than its
@@ -1080,19 +1155,25 @@ authorized by the endpoint whatever the operation, an account named in the
 payload authorized under one authority and operation, and buffer references
 authorized apart from the operation, each by an endpoint of its own class
 deciding one of them; and that the word an authorization method reads is the
-word as received, its payload and authority copies. `admission` adds
+word as received, its payload and authority copies
+(`test/test-authorization.lisp:an-object-a-word-names-is-authorized-apart-from-its-operation@5f35a6c`,
+`test/test-authorization.lisp:the-word-authorized-is-the-word-as-received@5f35a6c`). `admission` adds
 completions abandoned with `abort` from `vox-await`, ten of them through a
-carrier of two places, each word running and ending as it would have.
+carrier of two places, each word running and ending as it would have
+(`test/test-admission.lisp:abandoned-completions-hold-no-places@5f35a6c`).
 
 ### Changes to the carrier
 
 `receive-chain` now makes, with `received-word`, the word as the serving
 endpoint receives it, and the call context and `serve-word-once` are given it
-in place of the submitter's word, as VOX-DRAFT-foundation-log-D15 has it.
+in place of the submitter's word, as VOX-DRAFT-foundation-log-D15 has it
+(`src/in-image.lisp:received-word@5f35a6c`,
+`src/in-image.lisp:receive-chain@5f35a6c`).
 
 ### Verification of the third part
 
-Run with the command above, from a clean cache of compiled files: 159 tests,
+Run with the command above, from a clean cache of compiled files, at commit
+`5f35a6c`: 159 tests,
 of which 47 are conformance tests run against the in-image carrier, 575 checks,
 100% pass; the library and its tests compile without warnings. The suite
 `carriers` passed 240 runs in six images run at once, leaving no thread but the
@@ -1105,7 +1186,7 @@ submitter's word failed it.
 
 ### Files of the third part
 
-Table: Files added or changed in the third part of step 3, to be committed by the steward.
+Table: Files added or changed in the third part of step 3, in commit `5f35a6c`.
 
 | File | Action | Description |
 |------|--------|-------------|
@@ -1123,3 +1204,94 @@ Table: Files added or changed in the third part of step 3, to be committed by th
 | `test/test-authorization.lisp` | **New** | Authorization of operations, sessions, objects, and buffers, apart |
 | `test/test-in-image.lisp` | **New** | The in-image carrier's own: defaults, named and parallel workers, stopping, immediate mode |
 | `doc/Log.Foundation.md` | Modified | This installment, the second part's pinned references, and two decisions |
+
+## Update 2026-12-30 — Step 3, fourth part: the fault-injecting carrier
+
+The fourth part of step 3 builds the conformance suite's fault-injecting
+carrier, and with it completes step 3 of VOX-0002's roadmap. It makes the
+decisions VOX-DRAFT-foundation-log-D17 and VOX-DRAFT-foundation-log-D18, all
+five of whose questions the steward answered before it began: the carrier's
+place in the library, the condition for a word that cannot be taken, when a
+word whose completion never arrives ends, what a peer's end does, and the
+conformance suite run through the carrier injecting nothing. With it, every
+status of VOX-D17 is reached through the carrier under test: success; `:failed`
+and `:refused`, from handlers and from a word delayed past its deadline;
+`:cancelled`, by cancellation and by a peer's end; `:skipped`, in chains; and
+`:unknown`, from every kind of loss.
+
+### `src/faults.lisp`
+
+The class `fault-carrier` and `make-fault-carrier`, wrapping a carrier, with a
+function giving each word's faults and a grace of one second by default.
+`vox-submit` signals `vox-unavailable` for a word refused admission or a
+carrier whose peer has ended, with its restarts (`signal-unavailable`);
+otherwise it makes a completion and a record for each word, numbering it as its
+submitter would and giving it a deadline as the carrier it wraps would
+(`submit-with-faults`). A word dropped ends `:unknown` at once; a word lost is
+ended `:unknown` by a timer at its deadline and grace; a delayed word is
+delivered by a courier thread unless it was cancelled or the peer ended
+meanwhile (`deliver-delayed`); and any other is forwarded on the submitting
+thread (`forward-records`), delivered twice if asked. Each completion is
+delivered at once if it has arrived and no fault is asked of it, and otherwise
+by a watcher thread that applies the faults of its completion and the deadline
+and grace (`watch-record`). `cancel-word` withdraws a word not yet delivered,
+or asks the carrier it wraps to withdraw one delivered; `end-peer` ends the
+peer as VOX-DRAFT-foundation-log-D17 has it. The state of each record — held,
+delivered, lost, cancelled, ended — changes under the carrier's lock.
+`vox-unavailable` joins the conditions.
+
+### The suite
+
+`*conformance-carriers*` lists a second carrier, `wrapped`: the in-image
+carrier wrapped in a fault carrier injecting nothing, made by
+`make-wrapped-carrier`, with its suites. A ninth topic, `faults`, in
+`test/test-faults.lisp`, wraps the carrier under test in a fault carrier and
+tests: a word lost before admission, and the restarts of `vox-unavailable`; a
+word dropped in transit, never running, and the retries offered by effect
+class; a word lost silently, ending at its deadline and grace; a completion
+dropped after its word ran, no retry offered for an effecting word; a retry of
+such a word whose operation suppresses duplicates, receiving the recorded
+outcome without running it again; a completion lost silently; a completion
+arriving after the deadline and grace, discarded; a word delivered twice,
+running twice or once by its operation's promise; a completion delivered twice;
+words and completions reordered, each reaching its own word; a word delayed
+past its deadline, refused without running; a delayed completion received by
+waiting again; a chain whose middle completion is lost, reporting what ran; a
+word withdrawn before it is delivered; and a peer's end, cancelling what was
+not delivered and leaving what was `:unknown`.
+
+### Tidying
+
+`admit-or-time-out`'s limit on its wait became the function `admission-limit`,
+and lines past a hundred characters in the sources, the tests, and the
+headers of four test files were wrapped.
+
+### Verification of the fourth part
+
+Run with the command above, from a clean cache of compiled files: 238 tests,
+of which 63 are conformance tests run against each of the two carriers, 802
+checks, 100% pass, in about four seconds, most of it the timeouts and
+deadlines the tests wait out; the library and its tests compile without
+warnings. The suite `carriers` passed 240 runs in six images run at once,
+leaving no thread but the main one once the graces of the last runs had passed.
+As a check of the tests, an image whose fault carrier ended every word of a
+peer's end `:unknown` failed the tests of the peer's end and of withdrawal
+before delivery, and one whose endpoints suppressed no duplicates failed the
+tests of the retried word of unknown outcome and of the word delivered twice.
+
+### Files of the fourth part
+
+Table: Files added or changed in the fourth part of step 3, to be committed by the steward.
+
+| File | Action | Description |
+|------|--------|-------------|
+| `vox.asd` | Modified | The new source and test files |
+| `src/package.lisp` | Modified | Exports the fault-injecting carrier's names and `vox-unavailable` |
+| `src/conditions.lisp` | Modified | `vox-unavailable` |
+| `src/faults.lisp` | **New** | The fault-injecting carrier and `end-peer` |
+| `src/in-image.lisp` | Modified | `admission-limit` |
+| `src/endpoint.lisp`, `src/protocol.lisp` | Modified | Lines wrapped |
+| `test/helpers.lisp` | Modified | The carrier `wrapped` and its suites; the topic `faults`; descriptions wrapped |
+| `test/test-faults.lisp` | **New** | Faults injected around the carrier under test |
+| `test/test-admission.lisp`, `test/test-cancellation.lisp`, `test/test-duplicates.lisp`, `test/test-submitting.lisp`, `test/test-serving.lisp` | Modified | Headers and lines wrapped |
+| `doc/Log.Foundation.md` | Modified | This installment, the third part's pinned references, and two decisions |
