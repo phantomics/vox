@@ -156,7 +156,9 @@ Return true if this call resolved it, or NIL if it was already resolved."
       (documentation 'call-context-path 'function)
       "The endpoints the call has passed through (VOX-D19)."
       (documentation 'call-context-word 'function)
-      "The word being served.")
+      "The word being served, as the serving endpoint received it: its payload and authority
+copied, so that an authorization method may decide by the object, session, or buffers it names
+(VOX-D20).")
 
 (defvar *call-context* nil
   "The call context of the word whose handler is running, or NIL outside a handler.")

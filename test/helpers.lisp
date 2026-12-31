@@ -60,42 +60,59 @@ carrier uses"
   :description "Serving a word at an endpoint: refusals, authorization, handlers, failures as data"
   :in protocol)
 
-(def-suite in-image
-  :description "The in-image carrier, on worker threads: submitting, awaiting, admission, chains,
-cancellation, nested calls, workers, and duplicate suppression"
+(def-suite carriers
+  :description "Carriers: the conformance suite every carrier passes, and each carrier's own tests"
   :in vox)
 
-(def-suite submitting
-  :description "vox-submit, vox-await, vox-resolved-p, remote errors and their restarts, timeouts"
-  :in in-image)
+;;; The carrier conformance suite (VOX-0002, "Testing every carrier alike") is written once, in
+;;; the files test-submitting.lisp to test-duplicates.lisp, with DEF-CONFORMANCE-TEST, and run
+;;; against every carrier of *CONFORMANCE-CARRIERS*: each test is defined once for each carrier,
+;;; in that carrier's suite of the test's topic. Each carrier's suites are listed here.
 
-(def-suite admission
-  :description "Places in the submission queue and for completions, admitted whole or not at all"
-  :in in-image)
+(def-suite conformance-in-image
+  :description "The carrier conformance suite, run against the in-image carrier"
+  :in carriers)
 
-(def-suite chains
+(def-suite in-image-submitting
+  :description "Submitting and awaiting, remote errors and their restarts, timeouts"
+  :in conformance-in-image)
+
+(def-suite in-image-admission
+  :description "Places for words and for completions, admitted whole or not at all"
+  :in conformance-in-image)
+
+(def-suite in-image-chains
   :description "Chains carried out in order, ended by a word that does not succeed"
-  :in in-image)
+  :in conformance-in-image)
 
-(def-suite cancellation
+(def-suite in-image-cancellation
   :description "Withdrawing words that have not started, and who may withdraw them"
-  :in in-image)
+  :in conformance-in-image)
 
-(def-suite nesting
+(def-suite in-image-nesting
   :description "Calls made from handlers: inline calls, cycles, call graphs, propagated deadlines"
-  :in in-image)
+  :in conformance-in-image)
 
-(def-suite workers
-  :description "An endpoint's workers, their supervisor, stopping, and immediate mode"
-  :in in-image)
+(def-suite in-image-workers
+  :description "A worker lost in a handler, its word's outcome unknown, and its replacement"
+  :in conformance-in-image)
 
-(def-suite duplicates
+(def-suite in-image-authorization
+  :description "Authorization of operations, sessions, objects, and buffers, decided apart"
+  :in conformance-in-image)
+
+(def-suite in-image-duplicates
   :description "Duplicates of a word suppressed where its operation promises it"
-  :in in-image)
+  :in conformance-in-image)
+
+(def-suite in-image
+  :description "The in-image carrier's own: its defaults, its endpoint's named and parallel workers,
+stopping, and immediate mode"
+  :in carriers)
 
 ;;; Runners (Spec.Square.md §11)
 
-(defparameter *fast-suites* '(systems datum protocol in-image)
+(defparameter *fast-suites* '(systems datum protocol carriers)
   "The child suites run when slow suites are skipped; every suite but those named *-slow.")
 
 (defun run-all-tests (&key skip-slow)
@@ -181,12 +198,21 @@ result, the detail, and the effect class."
 ;;; is stopped when the test ends, so that no worker outlives it; a gate holds a handler until
 ;;; the test opens it, waiting no more than seconds, so that a failing test cannot hang.
 
+(defun make-test-endpoint (&rest arguments &key (class 'endpoint) &allow-other-keys)
+  "A fresh endpoint of CLASS whose registry has VOX-TESTS-REGISTERED, made with ARGUMENTS."
+  (let ((arguments (loop for (key value) on arguments by #'cddr
+                         unless (eq key :class) collect key and collect value)))
+    (if (eq class 'endpoint)
+        (apply #'make-endpoint :registry (make-test-registry) arguments)
+        (apply #'make-instance class :registry (make-test-registry) :profile *datum-profile*
+               arguments))))
+
 (defmacro with-test-endpoints (bindings &body body)
-  "Bind each of BINDINGS, (VARIABLE &rest MAKE-ENDPOINT-ARGUMENTS), to a fresh endpoint whose
-registry has VOX-TESTS-REGISTERED, run BODY, and stop every endpoint, whatever BODY does."
+  "Bind each of BINDINGS, (VARIABLE &rest MAKE-TEST-ENDPOINT-ARGUMENTS), to a fresh endpoint whose
+registry has VOX-TESTS-REGISTERED, of the class given by :CLASS if any, run BODY, and stop every
+endpoint, whatever BODY does."
   `(let ,(mapcar (lambda (binding)
-                   `(,(first binding) (make-endpoint :registry (make-test-registry)
-                                                     ,@(rest binding))))
+                   `(,(first binding) (make-test-endpoint ,@(rest binding))))
                  bindings)
      (unwind-protect (progn ,@body)
        ,@(mapcar (lambda (binding) `(stop-endpoint ,(first binding))) bindings))))
@@ -228,3 +254,50 @@ return its status."
   (handler-case (waiting-once-more (vox-await completion :timeout seconds))
     (error () nil))
   (completion-status completion))
+
+;;; The conformance suite's carriers (VOX-0002, "Testing every carrier alike")
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defparameter *conformance-carriers*
+    '((in-image make-in-image-carrier))
+    "Each carrier the conformance suite runs against: its name, which prefixes its suites and its
+tests, and the function that makes one, of the keywords :client, :server, :capacity,
+:completion-capacity, and :chain-limit.")
+
+  (defvar *conformance-topic* nil
+    "The topic of the conformance tests being defined, set by IN-CONFORMANCE-TOPIC as IN-SUITE
+sets a suite.")
+
+  (defun conformance-symbol (&rest parts)
+    "The symbol in VOX-TESTS named by PARTS, joined."
+    (intern (format nil "~{~a~}" parts) '#:vox-tests)))
+
+(defvar *carrier-maker* #'make-in-image-carrier
+  "The function making the carrier a conformance test runs against.")
+
+(defun make-test-carrier (&rest arguments &key client server capacity completion-capacity
+                                               chain-limit)
+  "Make a carrier of the kind under test, from CLIENT to SERVER, with the places and chain limit
+given, or the carrier's defaults."
+  (declare (ignore client server capacity completion-capacity chain-limit))
+  (apply *carrier-maker* (loop for (key value) on arguments by #'cddr
+                               when value collect key and collect value)))
+
+(defmacro in-conformance-topic (topic)
+  "Define the conformance tests that follow in the suites of TOPIC, one for each carrier."
+  `(eval-when (:compile-toplevel :load-toplevel :execute)
+     (setf *conformance-topic* ',topic)))
+
+(defmacro def-conformance-test (name docstring &body body)
+  "Define, for each carrier of *CONFORMANCE-CARRIERS*, the test CARRIER/NAME in the suite
+CARRIER-TOPIC, whose BODY runs with MAKE-TEST-CARRIER making that carrier."
+  (check-type docstring string)
+  (unless *conformance-topic*
+    (error "DEF-CONFORMANCE-TEST ~s precedes IN-CONFORMANCE-TOPIC." name))
+  `(progn
+     ,@(loop for (carrier maker) in *conformance-carriers*
+             collect `(def-test ,(conformance-symbol carrier "/" name)
+                          (:suite ,(conformance-symbol carrier "-" *conformance-topic*))
+                        ,docstring
+                        (let ((*carrier-maker* #',maker))
+                          ,@body)))))

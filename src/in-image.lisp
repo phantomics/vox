@@ -50,6 +50,7 @@ functional tests only."
 (defstruct (entry (:constructor make-entry (word completion)))
   (word nil :read-only t)
   (completion nil :read-only t)
+  (received nil)
   (payload nil)
   (context nil)
   (state :queued)
@@ -112,6 +113,18 @@ authority is not Datum (VOX-D20)."
     (datum-error ()
       (values nil (failure-detail server word :unauthorized)))))
 
+(defun received-word (word payload authority deadline)
+  "WORD as the serving endpoint receives it: a word of its own, with the PAYLOAD and AUTHORITY
+received, the DEADLINE given, and its own list of WORD's buffer references, which pass through
+unchanged, so that nothing the serving side reads is the submitter's (VOX-D4,
+VOX-DRAFT-foundation-log-D15)."
+  (let ((received (make-instance 'word :operation (word-operation word) :payload payload
+                                       :buffers (copy-list (word-buffers word))
+                                       :deadline deadline :authority authority
+                                       :flags (copy-list (word-flags word)))))
+    (setf (word-id received) (word-id word))
+    received))
+
 (defun receive-chain (carrier entries)
   "Copy each entry's payload and authority as the serving endpoint receives them. If one is
 refused, resolve it :refused and every other entry :skipped, and return false; otherwise true."
@@ -130,14 +143,17 @@ refused, resolve it :refused and every other entry :skipped, and return false; o
                             :detail (skip-detail (entry-word other) (word-id word))
                             :effect (entry-effect carrier other))))
                 (return nil)))
-            (let ((context (entry-context entry)))
+            (let* ((context (entry-context entry))
+                   (received (received-word word payload authority
+                                            (call-context-deadline context))))
               (setf (entry-payload entry) payload
+                    (entry-received entry) received
                     (entry-context entry)
                     (make-call-context :submitter (call-context-submitter context)
                                        :authority authority
                                        :deadline (call-context-deadline context)
                                        :path (call-context-path context)
-                                       :word word)))))))))
+                                       :word received)))))))))
 
 ;;; Running (VOX-D9, VOX-D10, VOX-D17)
 
@@ -152,7 +168,7 @@ refused, resolve it :refused and every other entry :skipped, and return false; o
   "Serve ENTRY's word, unless it was cancelled, and resolve its completion. Return its status."
   (if (start-entry carrier entry)
       (multiple-value-bind (status result detail effect)
-          (serve-word-once (carrier-server carrier) (entry-word entry) (entry-payload entry)
+          (serve-word-once (carrier-server carrier) (entry-received entry) (entry-payload entry)
                            (entry-context entry))
         (finish carrier entry status :result result :detail detail :effect effect)
         status)

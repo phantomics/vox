@@ -1,12 +1,12 @@
-;;;; test/test-duplicates.lisp — Duplicates suppressed where an operation promises it (VOX-D17,
-;;;; VOX-D18, VOX-DRAFT-foundation-log-D7, VOX-DRAFT-foundation-log-D14).
+;;;; test/test-duplicates.lisp — Conformance: duplicates suppressed where an operation promises it
+;;;; (VOX-D17, VOX-D18, VOX-DRAFT-foundation-log-D7, VOX-DRAFT-foundation-log-D14).
 ;;;;
-;;;; Threaded tests. A duplicate is the same word submitted again, under its own identifier. The
+;;;; Conformance tests, defined for every carrier of *CONFORMANCE-CARRIERS*, on worker threads. A duplicate is the same word submitted again, under its own identifier. The
 ;;;; test of retention sleeps a sixteenth of a second, since what it tests is the passing of
 ;;;; time; no other test sleeps.
 
 (in-package #:vox-tests)
-(in-suite duplicates)
+(in-conformance-topic duplicates)
 
 (defun define-counted-post (endpoint &rest options)
   "Define on ENDPOINT the effecting operation :post, with OPTIONS, which counts its calls and
@@ -22,12 +22,12 @@ returns the count with its payload. Return a function giving the count."
 (defun install-operation-for-test (endpoint name handler options)
   (install-operation endpoint (apply #'make-operation name handler options)))
 
-(def-test a-duplicate-receives-the-originals-outcome ()
+(def-conformance-test a-duplicate-receives-the-originals-outcome
   "A word submitted again to an operation that suppresses duplicates is not run again: it
 receives the original's status and result, copied afresh."
   (with-test-endpoints ((server :name :server) (client :name :client))
     (let ((calls (define-counted-post server :suppress-duplicates t))
-          (carrier (make-in-image-carrier :client client :server server))
+          (carrier (make-test-carrier :client client :server server))
           (word (make-word :post "entry")))
       (let ((original (outcome (vox-submit carrier word)))
             (duplicate (outcome (vox-submit carrier word))))
@@ -36,23 +36,23 @@ receives the original's status and result, copied afresh."
         (is (not (eq (first original) (first duplicate))))
         (is (= 1 (funcall calls)))))))
 
-(def-test only-operations-that-promise-it-suppress-duplicates ()
+(def-conformance-test only-operations-that-promise-it-suppress-duplicates
   "An operation that does not declare suppression runs a word each time it is submitted."
   (with-test-endpoints ((server :name :server) (client :name :client))
     (let ((calls (define-counted-post server))
-          (carrier (make-in-image-carrier :client client :server server))
+          (carrier (make-test-carrier :client client :server server))
           (word (make-word :post "entry")))
       (outcome (vox-submit carrier word))
       (outcome (vox-submit carrier word))
       (is (= 2 (funcall calls))))))
 
-(def-test identifiers-are-kept-for-each-submitter-apart ()
+(def-conformance-test identifiers-are-kept-for-each-submitter-apart
   "Two submitters' words of the same identifier are not duplicates of one another."
   (with-test-endpoints ((server :name :server) (one :name :one) (two :name :two))
     (let ((calls (define-counted-post server :suppress-duplicates t)))
-      (outcome (vox-submit (make-in-image-carrier :client one :server server)
+      (outcome (vox-submit (make-test-carrier :client one :server server)
                            (make-word :post 1)))
-      (outcome (vox-submit (make-in-image-carrier :client two :server server)
+      (outcome (vox-submit (make-test-carrier :client two :server server)
                            (make-word :post 1)))
       (is (= 2 (funcall calls))))))
 
@@ -64,23 +64,20 @@ receives the original's status and result, copied afresh."
   (declare (ignore context operation))
   (test-gated-open endpoint))
 
-(def-test a-refused-word-is-not-recorded ()
+(def-conformance-test a-refused-word-is-not-recorded
   "A word refused when it starts did not run, so its record is removed: submitted again once it
 would be authorized, it runs."
-  (let ((server (make-instance 'test-gated-endpoint :name :server :registry (make-test-registry)
-                                                    :profile *datum-profile*)))
-    (with-test-endpoints ((client :name :client))
-      (unwind-protect
-           (let ((calls (define-counted-post server :suppress-duplicates t))
-                 (carrier (make-in-image-carrier :client client :server server))
-                 (word (make-word :post "entry")))
-             (is (eq :refused (nth-value 1 (outcome (vox-submit carrier word)))))
-             (setf (test-gated-open server) t)
-             (is (equal '("entry" 1) (outcome (vox-submit carrier word))))
-             (is (= 1 (funcall calls))))
-        (stop-endpoint server)))))
+  (with-test-endpoints ((server :name :server :class 'test-gated-endpoint)
+                        (client :name :client))
+    (let ((calls (define-counted-post server :suppress-duplicates t))
+          (carrier (make-test-carrier :client client :server server))
+          (word (make-word :post "entry")))
+      (is (eq :refused (nth-value 1 (outcome (vox-submit carrier word)))))
+      (setf (test-gated-open server) t)
+      (is (equal '("entry" 1) (outcome (vox-submit carrier word))))
+      (is (= 1 (funcall calls))))))
 
-(def-test a-duplicate-of-a-running-word-receives-its-outcome-when-it-ends ()
+(def-conformance-test a-duplicate-of-a-running-word-receives-its-outcome-when-it-ends
   "A duplicate arriving while the original runs waits for it, and receives its outcome when it
 ends, without running."
   (with-test-endpoints ((server :name :server :workers 2) (client :name :client))
@@ -94,7 +91,7 @@ ends, without running."
                                     (pass-gate gate)
                                     payload)
                                   '(:suppress-duplicates t))
-      (let* ((carrier (make-in-image-carrier :client client :server server))
+      (let* ((carrier (make-test-carrier :client client :server server))
              (word (make-word :post "entry"))
              (original (vox-submit carrier word)))
         (pass-gate started)
@@ -103,7 +100,7 @@ ends, without running."
           (is (equal '("entry" "entry") (list (outcome original) (outcome duplicate))))
           (is (= 1 calls)))))))
 
-(def-test a-duplicate-whose-deadline-passes-first-is-unknown ()
+(def-conformance-test a-duplicate-whose-deadline-passes-first-is-unknown
   "A duplicate whose deadline passes while the original still runs ends :unknown, since the
 original may by then have taken effect."
   (with-test-endpoints ((server :name :server :workers 2) (client :name :client))
@@ -115,7 +112,7 @@ original may by then have taken effect."
                                     (pass-gate gate)
                                     payload)
                                   '(:suppress-duplicates t))
-      (let* ((carrier (make-in-image-carrier :client client :server server))
+      (let* ((carrier (make-test-carrier :client client :server server))
              (word (make-word :post "entry"))
              (original (vox-submit carrier word)))
         (pass-gate started)
@@ -124,19 +121,19 @@ original may by then have taken effect."
           (open-gate gate)
           (is (equal "entry" (outcome original))))))))
 
-(def-test identifiers-are-forgotten-after-their-retention ()
+(def-conformance-test identifiers-are-forgotten-after-their-retention
   "Once an operation's retention has passed since a word ended, the word submitted again runs
 again."
   (with-test-endpoints ((server :name :server) (client :name :client))
     (let ((calls (define-counted-post server :suppress-duplicates 0.05))
-          (carrier (make-in-image-carrier :client client :server server))
+          (carrier (make-test-carrier :client client :server server))
           (word (make-word :post "entry")))
       (outcome (vox-submit carrier word))
       (sleep 0.0625)
       (is (equal '("entry" 2) (outcome (vox-submit carrier word))))
       (is (= 2 (funcall calls))))))
 
-(def-test retrying-a-word-that-suppresses-duplicates-does-not-run-it-again ()
+(def-conformance-test retrying-a-word-that-suppresses-duplicates-does-not-run-it-again
   "RETRY-SUBMISSION is offered for a failed effecting word whose operation suppresses
 duplicates, and the retry receives the recorded outcome rather than running the word again."
   (with-test-endpoints ((server :name :server) (client :name :client))
@@ -148,7 +145,7 @@ duplicates, and the retry receives the recorded outcome rather than running the 
                                     (incf calls)
                                     (error "It failed after taking effect."))
                                   '(:suppress-duplicates t))
-      (let ((carrier (make-in-image-carrier :client client :server server)))
+      (let ((carrier (make-test-carrier :client client :server server)))
         (is (null (handler-bind ((vox-remote-error
                                    (lambda (condition)
                                      (declare (ignore condition))
