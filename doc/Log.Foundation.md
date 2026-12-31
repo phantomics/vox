@@ -27,6 +27,8 @@ decisions:
   - VOX-DRAFT-foundation-log-D12
   - VOX-DRAFT-foundation-log-D13
   - VOX-DRAFT-foundation-log-D14
+  - VOX-DRAFT-foundation-log-D15
+  - VOX-DRAFT-foundation-log-D16
 ---
 
 # Vox Foundation: Development Log
@@ -59,9 +61,10 @@ behaviour tested before the carrier is written on them. The decisions
 VOX-DRAFT-foundation-log-D1 to VOX-DRAFT-foundation-log-D5 below were made in
 step 2, Datum in the image; VOX-DRAFT-foundation-log-D6 to
 VOX-DRAFT-foundation-log-D9 in the first part of step 3, the protocol and
-endpoints; and VOX-DRAFT-foundation-log-D10 to VOX-DRAFT-foundation-log-D14 in
-its second part, the in-image carrier; each where VOX-0002 left a choice open
-or a reading to settle.
+endpoints; VOX-DRAFT-foundation-log-D10 to VOX-DRAFT-foundation-log-D14 in its
+second part, the in-image carrier; and VOX-DRAFT-foundation-log-D15 and
+VOX-DRAFT-foundation-log-D16 in its third, the carrier conformance suite; each
+where VOX-0002 left a choice open or a reading to settle.
 
 ### VOX-DRAFT-foundation-log-D1 — Until VOX-O20 is answered, complex numbers are refused and arrays that are not simple cross as simple copies
 
@@ -500,6 +503,65 @@ nothing to act on, and the second is the duplicate the operation promised to
 suppress); a duplicate waiting without limit (not taken: every word has a
 deadline, VOX-D19).
 
+### VOX-DRAFT-foundation-log-D15 — The word in a call context is the word as the serving endpoint received it
+
+**Status:** Proposed
+**Context:** VOX-D20 has the serving endpoint authorize each word from its call
+context, and the conformance suite test apart the authorization of an
+operation, of the object or session a word names, and of access to a buffer.
+The authorizing generic function receives the context and the operation; the
+object a word names is in its payload, and its buffers are a field of the word.
+As the second part of step 3 left it, the context's word was the submitter's
+own object, whose payload is the original that VOX-D4 copies, so that an
+authorization method or a handler reading it read what the submitter could
+still change, on another thread.
+**Decision:** The word in a call context is the word as the serving endpoint
+received it: a word of its own, with the submitter's identifier, operation,
+and flags, the payload and authority as copied at receipt, its deadline as the
+carrier gave it, and its own list of the buffer references, which pass through
+unchanged. Authorization by session reads the context's authority; by object,
+the received word's payload; by buffer, its buffer references. The completion
+keeps the submitter's word, which a retry submits again.
+**Alternatives:** The payload passed to the authorizing generic function as an
+argument (not taken: VOX-D20 gives it the context and the operation, and the
+buffers and the identifier would need arguments too); the payload and buffers
+as fields of the context beside the submitter's word (not taken: the word
+itself would still expose the submitter's payload); the submitter's word, read
+with care (not taken: nothing would stop a method from reading the payload
+that VOX-D4 exists to keep from it).
+
+### VOX-DRAFT-foundation-log-D16 — The conformance suite is written once and defined for each carrier, in suites listed with the others
+
+**Status:** Proposed
+**Context:** VOX-0002's "Testing every carrier alike" writes the tests of the
+protocol against the carrier's generic functions, so that each later carrier
+runs the same suite, and names what it tests on worker threads. Square defines
+the whole suite hierarchy in `test/helpers.lisp`, never scattered across test
+files, and FiveAM has no suites parameterized by a value. The tests the second
+part wrote for the in-image carrier were for the most part what every carrier
+must pass.
+**Decision:** The conformance tests are written once, each topic in a file of
+its own, with `def-conformance-test`, which defines an ordinary FiveAM test for
+each carrier listed in `*conformance-carriers*`, named for the carrier — such
+as `in-image/a-chain-is-carried-out-in-order` — in that carrier's suite of the
+topic, with `make-test-carrier` making that carrier for the test's body;
+`in-conformance-topic` selects the topic of a file's tests as `in-suite` selects
+a suite. Each carrier's suites — one for the carrier and one for each topic —
+are listed in `test/helpers.lisp` with the rest of the hierarchy, so that a
+carrier is added to the suite by an entry in `*conformance-carriers*` and its
+suites. A carrier is made from the keywords `:client`, `:server`, `:capacity`,
+`:completion-capacity`, and `:chain-limit`, the conformance suite assumes both
+endpoints in the image that runs it, and its tests make their carriers'
+endpoints with `with-test-endpoints` and stop them at the end. What only one
+carrier does — the in-image carrier's defaults, named and parallel workers,
+stopping, and immediate mode — is tested in that carrier's own suite.
+**Alternatives:** One conformance suite run under a binding of the carrier to
+test (not taken: only the carrier bound by default would run in `test-op`, and a
+failure would not say which carrier failed); suites generated for each carrier
+by a macro (not taken: the hierarchy would no longer be read from
+`test/helpers.lisp`, as Square requires); a test defined by hand for each
+carrier (not taken: the copies would drift apart).
+
 ## Implementation
 
 ### `vox.asd`
@@ -580,15 +642,17 @@ Table: Files added in step 1, in commit `317e36d`.
   (VOX-DRAFT-foundation-log-D2).
 - **A canonical NaN on implementations other than SBCL** waits on the codec's
   step (VOX-DRAFT-foundation-log-D5).
-- **Commit-pinned references for the second part of step 3.** Its installment
+- **Commit-pinned references for the third part of step 3.** Its installment
   names files and functions; references pinned to the commit that holds it are
   added once the steward has made it.
-- **The rest of step 3:** the carrier conformance suite, written against the
-  carrier's generic functions so that every later carrier runs it, and its
-  fault-injecting carrier, which drops, delays, duplicates, and reorders words
-  and completions and ends a peer, so that every status of VOX-D17 is
-  exercised. The tests of the second part are the in-image carrier's own; the
-  conformance suite takes over those that every carrier must pass.
+- **The rest of step 3:** the conformance suite's fault-injecting carrier,
+  wrapping another, which drops, delays, duplicates, and reorders words and
+  completions, ends a peer, and loses a word before admission and after its
+  effect but before its completion, so that every status of VOX-D17 is
+  exercised.
+- **Conformance between images.** The conformance suite assumes both endpoints
+  in the image that runs it (VOX-DRAFT-foundation-log-D16); a carrier between
+  two processes needs a way to run the serving side in the other.
 - **Completions resolved directly** (VOX-DRAFT-foundation-log-D10) are to be
   revisited if the conformance suite or the fault-injecting carrier finds a
   fault in them.
@@ -861,7 +925,8 @@ outcome into the completion the submitter holds: `vox-resolved-p` tests it,
 it within the bounds of VOX-DRAFT-foundation-log-D13 and returns the result,
 or signals `vox-timeout` or `vox-remote-error` with the caller's restarts. The
 restart `retry-submission` is offered only where `retry-allowed-p` finds it
-safe, by status and effect class.
+safe, by status and effect class (`src/carrier.lisp:vox-await@18ce166`,
+`src/carrier.lisp:deliver@18ce166`, `src/carrier.lisp:retry-allowed-p@18ce166`).
 
 ### `src/in-image.lisp`
 
@@ -872,18 +937,23 @@ its completion, and its call context with the path of
 VOX-DRAFT-foundation-log-D12 — and then either serves the chain at once on the
 submitting thread, in immediate mode or for a call reaching an endpoint already
 in the caller's path, or admits it whole, receives it, and pushes it onto the
-serving endpoint's queue as one item. `receive-chain` copies each payload and
-authority as the serving endpoint receives them, and refuses the chain whole if
-one is refused. `run-chain` serves a chain's words in order through
-`run-entry`, skips the words after one that does not succeed, and, if serving
-ends abnormally, resolves the word it was serving `:unknown` and the rest
-`:skipped` as the stack unwinds. `finish` resolves a completion and releases
-its completion place, once, so that a cancellation and a worker cannot both
-end one word; the state of each entry — queued, running, cancelled, done —
-changes under the carrier's lock. The endpoint's workers take chains from its
-queue (`worker-loop`) and replace themselves when lost (`worker-main`);
-`stop-endpoint` cancels what is queued, stops the workers after their current
-chains, and leaves the endpoint ready to start them again.
+serving endpoint's queue as one item
+(`src/in-image.lisp:vox-submit@18ce166`,
+`src/in-image.lisp:admit-or-time-out@18ce166`). `receive-chain` copies each
+payload and authority as the serving endpoint receives them, and refuses the
+chain whole if one is refused (`src/in-image.lisp:receive-chain@18ce166`).
+`run-chain` serves a chain's words in order through `run-entry`, skips the
+words after one that does not succeed, and, if serving ends abnormally,
+resolves the word it was serving `:unknown` and the rest `:skipped` as the
+stack unwinds (`src/in-image.lisp:run-chain@18ce166`). `finish` resolves a
+completion and releases its completion place, once, so that a cancellation and
+a worker cannot both end one word; the state of each entry — queued, running,
+cancelled, done — changes under the carrier's lock
+(`src/in-image.lisp:finish@18ce166`). The endpoint's workers take chains from
+its queue (`src/in-image.lisp:worker-loop@18ce166`) and replace themselves
+when lost (`src/in-image.lisp:worker-main@18ce166`); `stop-endpoint` cancels
+what is queued, stops the workers after their current chains, and leaves the
+endpoint ready to start them again (`src/in-image.lisp:stop-endpoint@18ce166`).
 
 ### Changes to the protocol and endpoints
 
@@ -893,7 +963,7 @@ its table, a worker count, its queue and workers, and its record of replies,
 kept under a lock of its own: `serve-word-once` serves a word as `serve-word`
 does, but where its operation suppresses duplicates, records the word when it
 starts and answers its duplicates from the record, as
-VOX-DRAFT-foundation-log-D14 has it. `authorize-cancellation` is a generic
+VOX-DRAFT-foundation-log-D14 has it (`src/endpoint.lisp:serve-word-once@18ce166`). `authorize-cancellation` is a generic
 function of the endpoint, beside `authorize`. `outcome-detail` gives the detail
 of a word that ended without a failure code. `vox-timeout` and
 `vox-remote-error` join the conditions, the latter carrying the completion, the
@@ -927,11 +997,18 @@ at once, stopping an endpoint, and immediate mode. `duplicates` tests a
 duplicate answered from the record, suppression only where promised, submitters
 kept apart, a refused word not recorded, a duplicate of a running word and one
 outwaiting its deadline, retention, and a retry that does not run the word
-again.
+again. Among them, pinned to commit `18ce166`:
+`test/test-admission.lisp:a-chain-is-admitted-whole-or-not-at-all@18ce166`,
+`test/test-chains.lisp:a-chain-refused-at-receipt-runs-no-word@18ce166`,
+`test/test-nesting.lisp:a-cycle-between-two-endpoints-does-not-deadlock@18ce166`,
+`test/test-workers.lisp:a-lost-worker-ends-its-word-unknown-and-is-replaced@18ce166`,
+and
+`test/test-duplicates.lisp:a-duplicate-of-a-running-word-receives-its-outcome-when-it-ends@18ce166`.
 
 ### Verification of the second part
 
-Run with the command above, from a clean cache of compiled files: 152 tests,
+Run with the command above, from a clean cache of compiled files, at commit
+`18ce166`: 152 tests,
 545 checks, 100% pass, in under two seconds; the library and its tests compile
 without warnings. The suite `in-image` passed 30 runs in one image, leaving no
 thread but the main one, and 240 more in six images run at once. A first run
@@ -943,7 +1020,7 @@ duplicates: each change failed between 7 and 12 checks.
 
 ### Files of the second part
 
-Table: Files added or changed in the second part of step 3, to be committed by the steward.
+Table: Files added or changed in the second part of step 3, in commit `18ce166`.
 
 | File | Action | Description |
 |------|--------|-------------|
@@ -964,3 +1041,85 @@ Table: Files added or changed in the second part of step 3, to be committed by t
 | `test/test-workers.lisp` | **New** | Lost workers and their replacements, shared workers, stopping, immediate mode |
 | `test/test-duplicates.lisp` | **New** | Duplicate suppression |
 | `doc/Log.Foundation.md` | Modified | This installment, the first part's pinned references, and five decisions |
+
+## Update 2026-12-30 — Step 3, third part: the carrier conformance suite
+
+The third part of step 3 makes the tests the second part wrote for the in-image
+carrier into the carrier conformance suite of VOX-0002's "Testing every carrier
+alike", written against the carrier's generic functions and run against every
+carrier listed for it, so far the in-image carrier alone; adds what the Plan
+asks of it that the second part had not tested, the authorization of
+operations, sessions, objects, and buffers apart, and abandoned completions;
+and, to make authorization by object possible, gives a call context the word as
+the serving endpoint received it. It makes the decisions
+VOX-DRAFT-foundation-log-D15 and VOX-DRAFT-foundation-log-D16. The
+fault-injecting carrier is the fourth part.
+
+### The suite and its definition
+
+`test/helpers.lisp` lists the carriers in `*conformance-carriers*`, and the
+suite `carriers` holds, for each, a suite `conformance-<carrier>` with one child
+for each of the eight topics — `submitting`, `admission`, `chains`,
+`cancellation`, `nesting`, `workers`, `authorization`, and `duplicates` — and
+the in-image carrier's own suite, `in-image`. `def-conformance-test` and
+`in-conformance-topic` define the tests, and `make-test-carrier` makes the
+carrier under test, as VOX-DRAFT-foundation-log-D16 has it. The tests of the
+second part's seven files are now conformance tests, the same tests with their
+carriers made by `make-test-carrier`; a test that named the in-image carrier's
+worker thread now asks only that a handler run on another thread than its
+submitter's, or on the same thread as the handler that called it inline.
+The in-image carrier's defaults, its named worker, two workers serving at once,
+stopping an endpoint, and immediate mode moved to `test/test-in-image.lisp`.
+`with-test-endpoints` takes a `:class`, for endpoints that specialize
+`authorize` or `authorize-cancellation`.
+
+### New conformance tests
+
+`authorization` tests an operation authorized by its required token, a session
+authorized by the endpoint whatever the operation, an account named in the
+payload authorized under one authority and operation, and buffer references
+authorized apart from the operation, each by an endpoint of its own class
+deciding one of them; and that the word an authorization method reads is the
+word as received, its payload and authority copies. `admission` adds
+completions abandoned with `abort` from `vox-await`, ten of them through a
+carrier of two places, each word running and ending as it would have.
+
+### Changes to the carrier
+
+`receive-chain` now makes, with `received-word`, the word as the serving
+endpoint receives it, and the call context and `serve-word-once` are given it
+in place of the submitter's word, as VOX-DRAFT-foundation-log-D15 has it.
+
+### Verification of the third part
+
+Run with the command above, from a clean cache of compiled files: 159 tests,
+of which 47 are conformance tests run against the in-image carrier, 575 checks,
+100% pass; the library and its tests compile without warnings. The suite
+`carriers` passed 240 runs in six images run at once, leaving no thread but the
+main one in each. As a check of the definition, a second carrier was listed in
+a scratch image — the in-image carrier with a `cancel-word` that never withdraws
+a word — with its suites, and the conformance files loaded again: of its 133
+checks, the 6 of the two tests of withdrawal failed, and the in-image carrier's
+passed. As a check of the new test, an image whose call context held the
+submitter's word failed it.
+
+### Files of the third part
+
+Table: Files added or changed in the third part of step 3, to be committed by the steward.
+
+| File | Action | Description |
+|------|--------|-------------|
+| `vox.asd` | Modified | The new test files |
+| `src/in-image.lisp` | Modified | `received-word`; the received word in the call context and served |
+| `src/protocol.lisp` | Modified | The call context's word documented as the word received |
+| `test/helpers.lisp` | Modified | The suite `carriers`, the in-image carrier's conformance suites, `*conformance-carriers*`, `def-conformance-test`, `in-conformance-topic`, `make-test-carrier`, `make-test-endpoint` |
+| `test/test-submitting.lisp` | Modified | Conformance tests; a handler on another thread |
+| `test/test-admission.lisp` | Modified | Conformance tests; abandoned completions |
+| `test/test-chains.lisp` | Modified | Conformance tests |
+| `test/test-cancellation.lisp` | Modified | Conformance tests |
+| `test/test-nesting.lisp` | Modified | Conformance tests; an inline call on its caller's thread |
+| `test/test-workers.lisp` | Modified | Conformance tests of a lost worker; the rest moved |
+| `test/test-duplicates.lisp` | Modified | Conformance tests |
+| `test/test-authorization.lisp` | **New** | Authorization of operations, sessions, objects, and buffers, apart |
+| `test/test-in-image.lisp` | **New** | The in-image carrier's own: defaults, named and parallel workers, stopping, immediate mode |
+| `doc/Log.Foundation.md` | Modified | This installment, the second part's pinned references, and two decisions |
